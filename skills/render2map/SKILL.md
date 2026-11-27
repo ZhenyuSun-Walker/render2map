@@ -128,3 +128,9 @@ labels, successful generation, or a saved image as a full fidelity pass. Inspect
 ceiling lights and scan streaks carefully: neither establishes a table, bathtub,
 wall or opening. A neutral Room N placeholder is unresolved, not an accurate
 functional room name. Report semantic, geometry and style checks separately.
+
+For direct user feedback, use [references/review.md](references/review.md) and
+`scripts/review_server.py`. Provide one-click approval/rejection with durable
+server receipts and restore prior decisions after refresh. Do not require JSON
+export/import when the user requests direct submission. Keep user decisions
+bound to the reviewed image version and separate from automatic promotion.

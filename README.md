@@ -55,3 +55,14 @@ python -m unittest discover -s skills/render2map/scripts -p 'test_render2map.py'
 ```
 
 Raw dataset images, local paths and private scene records are not distributed in this repository. Validation outputs remain with their source datasets.
+
+## Direct review
+
+The optional `scripts/review_server.py` serves a local comparison page and stores
+user approval, rejection and notes directly, bound to source/output hashes.
+Users do not need to export files. Decisions survive refresh and server restart;
+failed submissions do not advance the page. See the skill's
+[review integration](skills/render2map/references/review.md) for the manifest and API.
+This persists feedback for Codex to read; it does not automatically start a new
+agent turn or override failed fidelity checks. The server uses Python's standard
+library and listens only on localhost.
