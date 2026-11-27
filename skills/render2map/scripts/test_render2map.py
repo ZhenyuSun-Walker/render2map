@@ -43,60 +43,55 @@ class Render2MapTests(unittest.TestCase):
         return argparse.Namespace(job=str(self.root/'work/job.json'),
             candidate=str(candidate), review=str(review), draft=draft)
 
-    def test_fp_camera_dimensions_rejected_without_reading_metadata(self):
-        dim = {'method': 'fpstru3d_plane', 'metadata_path': '/nonexistent/camera.json',
-               'plane_z_mm': 2800, 'plane_evidence': 'Claimed wall height',
-               'endpoints_px': [[10, 20], [90, 20]], 'approximate': True}
-        with self.assertRaisesRegex(ValueError, 'camera_plan is untrusted'):
-            r.dimension_value(dim, (100, 100))
+    def test_dimensions_rejected_for_every_method(self):
+        for method in ('fpstru3d_plane', 'orthographic', 'source_geometry'):
+            with self.subTest(method=method):
+                e = copy.deepcopy(self.evidence)
+                e['metrics'] = {'status': 'available'}
+                e['dimensions'] = [{'method': method, 'metadata_path': '/not/read', 'label': '5 m'}]
+                with self.assertRaisesRegex(ValueError, 'disabled for all datasets'):
+                    r.validate_evidence(e, (100, 100))
 
-    def test_fp_audit_ignores_unreadable_camera_metadata(self):
-        scene = self.root/'dataset/stru3d_test'
+    def test_audit_does_not_read_calibration_for_any_dataset(self):
+        for dataset in ('fpstru3d', 'tdhm3d', 'realsee', 'generic'):
+            with self.subTest(dataset=dataset):
+                scene = self.root/dataset/'scene'
+                (scene/'rgb_td').mkdir(parents=True)
+                name = 'rgb_td_mirror.png' if dataset == 'fpstru3d' else 'rgb_td.png'
+                Image.new('RGB', (100, 100), 'white').save(scene/'rgb_td'/name)
+                (scene/'camera_plan').mkdir()
+                (scene/'camera_plan/camera_params_plan.json').write_text('invalid JSON must not be parsed')
+                (scene/'rgb_td/render.log').write_text('invalid scale must not be parsed')
+                out = self.root/(dataset+'.json')
+                r.audit(argparse.Namespace(root=str(scene.parent), dataset=dataset, pattern=None, out=str(out)))
+                row = r.read(out)['scenes'][0]
+                self.assertEqual(row['metric_status'], 'disabled')
+                self.assertNotIn('error', row)
+
+    def test_old_reviewed_metric_output_is_not_accepted(self):
+        scene = self.root/'dataset/scene'
         (scene/'rgb_td').mkdir(parents=True)
-        Image.new('RGB', (100, 100), 'white').save(scene/'rgb_td/rgb_td_mirror.png')
-        (scene/'camera_plan').mkdir()
-        (scene/'camera_plan/camera_params_plan.json').write_text('invalid JSON must never be parsed')
-        out = self.root/'audit.json'
-        r.audit(argparse.Namespace(root=str(scene.parent), dataset='fpstru3d', pattern=None, out=str(out)))
-        row = r.read(out)['scenes'][0]
-        self.assertEqual(row['metric_status'], 'unusable')
-        self.assertNotIn('error', row)
-        self.assertNotIn('mm_per_pixel', row)
-        self.assertIsNone(row['metadata'])
-
-    def test_missing_metrics_cannot_have_dimension(self):
+        src = scene/'rgb_td/rgb_td.png'
+        Image.new('RGB', (100, 100), 'white').save(src)
+        out = scene/'floorplan_symbolic'
+        out.mkdir()
+        dst = out/'floorplan_symbolic.png'
+        Image.new('RGB', (100, 100), 'white').save(dst)
         e = copy.deepcopy(self.evidence)
-        e['dimensions'] = [{'label': '5 m'}]
-        with self.assertRaises(ValueError):
-            r.validate_evidence(e, (100, 100))
+        e['metrics'] = {'status': 'available'}
+        e['dimensions'] = [{'method': 'source_geometry', 'label': '5 m'}]
+        r.write(out/'floorplan_symbolic.json', {'status': 'reviewed',
+            'input_sha256': r.digest(src), 'output_sha256': r.digest(dst), 'evidence': e})
+        report = self.root/'audit.json'
+        r.audit(argparse.Namespace(root=str(scene.parent), dataset='generic', pattern=None, out=str(report)))
+        self.assertEqual(r.read(report)['scenes'][0]['output_status'], 'unverified_output')
 
-    def test_realsee_scale_requires_matching_raster(self):
-        p = self.root/'render.log'
-        p.write_text('Saved preview.pending.png: 4096 x 4096 pixels, 0.005 m/pixel, points retained\n')
-        self.assertEqual(r.orthographic_scale(p, 'realsee', (4096, 4096)), 0.005)
-        with self.assertRaises(ValueError):
-            r.orthographic_scale(p, 'realsee', (896, 896))
-        p.write_text('floor height 2.8 m; no raster scale')
-        with self.assertRaises(ValueError):
-            r.orthographic_scale(p, 'realsee', (4096, 4096))
-
-    def test_tdhm3d_orthographic_scale_and_pixel_length(self):
-        p = self.root/'camera.json'
-        data = {'floor_mapping': {'resolution': 100, 'ortho_mapping': {
-            'scale': 10, 'meters_per_pixel': .1, 'pixel_u_min': 5, 'pixel_v_min': 5,
-            'obj_x_min': 0, 'obj_y_max': 10}}, 'cameras': [{
-                'obj_coords': {'obj_x': 2, 'obj_y': 7},
-                'position_plan': {'u': 25, 'v': 35}}]}
-        r.write(p, data)
-        dim = {'method': 'orthographic', 'calibration_kind': 'tdhm3d',
-               'metadata_path': str(p), 'approximate': True,
-               'registration_evidence': 'Synthetic known registration',
-               'endpoints_px': [[0, 0], [30, 40]]}
-        self.assertEqual(r.dimension_value(dim, (100, 100)), 5)
-        data['cameras'][0]['position_plan']['v'] = 36
-        r.write(p, data)
-        with self.assertRaises(ValueError):
-            r.dimension_value(dim, (100, 100))
+    def test_disabled_metrics_prepare_without_dimensions(self):
+        e = copy.deepcopy(self.evidence)
+        e['metrics'] = {'status': 'disabled', 'reason': 'Room labels only'}
+        r.write(self.ep, e)
+        self.prepare()
+        self.assertEqual(r.read(self.root/'work/job.json')['evidence']['dimensions'], [])
 
     def test_prompt_does_not_embed_provenance_or_review_commentary(self):
         evidence = copy.deepcopy(self.evidence)

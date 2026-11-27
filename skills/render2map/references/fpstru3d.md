@@ -14,18 +14,10 @@ registration, scale, projection, height correction, or room dimensions.
 Internal consistency of its numbers cannot establish accuracy. The former
 `fpstru3d_plane` helper method is disabled and rejects legacy evidence.
 
-Omit all dimension numbers, units, dimension lines and ticks by default. Keep
-room/zone names. Record `metrics.status: unusable`, an exclusion reason, and
-`dimensions: []` in the companion evidence. Do not put this explanation in the
-image. Dimensions from earlier camera-based trials are withdrawn, not validated.
-
-An independent, trustworthy source can justify dimensions only if its units,
-scene correspondence and registration to the designated RGB are established.
-Use `source_geometry` and record that source and calculation explicitly. Do not
-repackage camera_plan-derived values as source_geometry. Pose/depth files alone,
-file names, typical furniture sizes, or previous stylized plans do not establish
-an overhead metric calibration. If no independent evidence is established,
-continue without dimensions; do not invent a fallback scale.
+Metric annotations are disabled for all datasets, including FP Stru3D. Keep
+room/zone names only. Record `metrics.status: disabled`, the output-policy reason,
+and `dimensions: []`. Do not inspect calibration or seek an alternative scale.
+Earlier camera-derived measurements are withdrawn and must not be reused.
 
 The inspected local collection has 3,001 inputs, all 896 × 896. No independent
 calibration has been established for these exports. This is an observation

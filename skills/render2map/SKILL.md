@@ -1,6 +1,6 @@
 ---
 name: render2map
-description: Convert overhead RGB renders or indoor scans into reference-styled symbolic floorplans with evidence-backed room names and sparse metric dimensions. Use for single scenes or paired indoor datasets, including FP Stru3D, while preserving scene geometry and saving per-scene outputs.
+description: Convert overhead RGB renders or indoor scans into reference-styled symbolic floorplans with evidence-backed room names. Use for single scenes or paired indoor datasets, including FP Stru3D, while preserving scene geometry and saving per-scene outputs.
 ---
 
 # Render to symbolic floorplan
@@ -10,11 +10,12 @@ as a graphic reference: white background, strong black walls, fine gray fixture
 and furniture symbols, restrained warm-gray fills, clear room names. Never copy
 the reference apartment's layout, labels, furniture, or measurements.
 
-The image may contain only room/zone names and necessary dimension labels.
+The image may contain only room/zone names. For every dataset, omit metric
+measurements, area values, units, scale bars, dimension lines, ticks and arrows.
 Do not add footnotes, corner captions, explanatory small print, disclaimers,
 titles, provenance, or confidence notes (including "Approx. outer dimensions").
-Keep calibration assumptions, uncertainty, and review notes in the companion
-JSON only. An `≈` directly attached to an approximate dimension is allowed.
+Keep evidence, uncertainty, and review notes in the companion
+JSON only. Do not add measurement annotations even when calibration is available.
 
 ## Evidence before generation
 
@@ -33,9 +34,8 @@ contract across datasets. Never assume FP Stru3D's projection or units elsewhere
 
 Use the user-designated overhead RGB as the sole visual geometry input to image
 generation. For FP Stru3D this is `rgb_td/rgb_td_mirror.png`. The style reference
-supplies appearance only. Only trustworthy, independently validated metadata may supply metric calibration.
-FP Stru3D `camera_plan` is excluded as unreliable; do not read or use it.
-Omit FP Stru3D dimensions unless a separate trustworthy source is established. When the user
+supplies appearance only. FP Stru3D `camera_plan` is excluded as unreliable;
+do not read or use it. Scale metadata is unnecessary for this workflow. When the user
 allows semantic cross-checking, inspect available indoor RGB views solely to
 verify room names; record those sources and do not pass them as generation
 references or transfer their perspective/geometry into the output. Respect any
@@ -57,14 +57,10 @@ review record, state the uncertainty, and never call inferred labels
 ground truth. If exact names are required but evidence is insufficient, generate
 only a clearly marked candidate and report the unresolved names.
 
-Inspect metadata for units and calibrated geometry. Display a small number of
-useful, nonredundant dimensions, normally one or two overall extents or important
-room spans. Use meters. Save endpoints, source units, projection, and calculation.
-Do not measure furniture to guess scale. Do not mistake camera height, projected
-scene bounds, or image padding for a room dimension. If metric metadata exists
-but projection/measurement plane is unresolved, record `unusable` and the reason;
-do not silently describe it as absent. With no trustworthy metric information,
-omit dimension text. Mark image-traced estimates with `≈` and sensible precision.
+Metric annotations are disabled for all datasets. Use `metrics.status: disabled`,
+a reason, and `dimensions: []` in the companion evidence. The helper rejects
+nonempty dimensions and never reads calibration during audit. Room numbers
+(e.g. Bedroom 1) are names, not measurements. Do not infer scale from furniture.
 
 ## Reusable helpers
 
@@ -77,24 +73,27 @@ python scripts/render2map.py prepare --input /path/to/scene/rgb_td/rgb_td_mirror
   --evidence /path/to/evidence.json --work-dir /path/to/work/scene
 ```
 
-`audit --dataset fpstru3d|tdhm3d|realsee|generic` discovers matching scenes and inventories metrics without guessing
+`audit --dataset fpstru3d|tdhm3d|realsee|generic` discovers matching scenes without reading calibration or guessing
 room names. `prepare` validates the evidence and writes a generation prompt and
 job manifest. For other datasets pass `audit --dataset generic --pattern '*/overhead.png'` and adapt
-metadata separately. Never use a scene whitelist embedded in this skill.
+semantic evidence separately. Never use a scene whitelist embedded in this skill.
 
 ## Generate and inspect
 
 Use the available built-in image-generation/edit tool with the inspected RGB as
 the edit target and the style image as a secondary reference. Read the prepared
 prompt. Request the exact source width and height. Supplement with the evidence,
-especially label placement and geometry anchors. Use one scene per call. Do not
+especially label placement and geometry anchors. Include source occupied bounds
+and a few wall-junction coordinates when framing drifts. Treat them as pixel
+constraints, never physical measurements. Explicitly state fixture counts and
+known absences in geometry_notes when standard-room templates would add objects. Use one scene per call. Do not
 substitute a thresholded RGB, recolored old plan, or generic vector apartment.
 If another backend is explicitly requested, preserve the same evidence and QA
 contract. Do not silently switch to a paid API or claim the helper is a generator.
 
 Inspect the result alongside the source, checking footprint, wall junctions,
 openings/connectivity, fixtures/furniture, every required room name, spelling,
-label placement, dimension values/endpoints, and style, including the absence
+label placement, absence of measurement annotations, and style, including the absence
 of any footnote or corner small print. Record actual checks in
 `review.json`; booleans are reviewer assertions, not machine-proven geometry.
 Retry at most twice for a specific visible defect. Keep failed candidates and
@@ -121,3 +120,11 @@ scope with per-scene QA and resumable outputs. Count accepted, candidate, failed
 and pending scenes separately. A prepared prompt is not a generated result.
 Check destination writability before generation; if unavailable, stage outputs
 and report their real location. Preserve all original data.
+
+When user review is requested, deliver a source/result comparison and per-scene
+checks with unresolved items. Keep Codex review separate from user review and
+leave user review pending until an actual response arrives. Never count readable
+labels, successful generation, or a saved image as a full fidelity pass. Inspect
+ceiling lights and scan streaks carefully: neither establishes a table, bathtub,
+wall or opening. A neutral Room N placeholder is unresolved, not an accurate
+functional room name. Report semantic, geometry and style checks separately.

@@ -5,7 +5,6 @@ from collections import Counter
 import hashlib
 import json
 import math
-import re
 from pathlib import Path
 import tempfile
 
@@ -30,58 +29,6 @@ def digest(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def positive(value):
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value > 0
-
-
-def orthographic_scale(path, kind, size):
-    """Read explicit dataset calibration; verify internal raster conventions."""
-    if kind == 'tdhm3d':
-        data = read(path)
-        floor = data['floor_mapping']
-        m = floor['ortho_mapping']
-        if tuple(size) != (floor['resolution'], floor['resolution']):
-            raise ValueError('TDHM3D calibration resolution differs from RGB')
-        scale, mpp = m['scale'], m['meters_per_pixel']
-        if not positive(scale) or not positive(mpp) or not math.isclose(scale*mpp, 1, rel_tol=1e-5):
-            raise ValueError('Invalid TDHM3D reciprocal scales')
-        errors = []
-        for cam in data['cameras']:
-            xyz, uv = cam['obj_coords'], cam['position_plan']
-            u = m['pixel_u_min'] + (xyz['obj_x']-m['obj_x_min'])*scale
-            v = m['pixel_v_min'] + (m['obj_y_max']-xyz['obj_y'])*scale
-            errors.append(math.hypot(u-uv['u'], v-uv['v']))
-        if not errors or not math.isfinite(max(errors)) or max(errors) > 0.1:
-            raise ValueError('TDHM3D camera projection convention is inconsistent')
-        return mpp
-    if kind == 'realsee':
-        log = Path(path).read_text(encoding='utf-8')
-        matches = re.findall(r'(\d+)\s*x\s*(\d+)\s*pixels,\s*([\d.eE+-]+)\s*m/pixel', log)
-        if not matches:
-            raise ValueError('No explicit metric raster scale in RealSee render log')
-        w, h, mpp = matches[-1]
-        if tuple(size) != (int(w), int(h)) or not positive(float(mpp)):
-            raise ValueError('RealSee render log does not match raster dimensions')
-        return float(mpp)
-    raise ValueError('Unsupported orthographic calibration kind')
-
-
-def dimension_value(d, size):
-    if d['method'] == 'orthographic':
-        if d.get('approximate') is not True or not d.get('registration_evidence'):
-            raise ValueError('Image tracing needs approximation and RGB registration evidence')
-        mpp = orthographic_scale(d['metadata_path'], d['calibration_kind'], size)
-        a, b = d['endpoints_px']
-        return math.hypot(a[0]-b[0], a[1]-b[1])*mpp
-    if d['method'] == 'source_geometry':
-        if not d.get('evidence'):
-            raise ValueError('Dimension needs source geometry, units and calculation')
-        return d['value_m']
-    if d['method'] == 'fpstru3d_plane':
-        raise ValueError('FP Stru3D camera_plan is untrusted; camera-derived dimensions are disabled')
-    raise ValueError('Unsupported measurement method')
-
-
 def validate_evidence(e, size):
     if e.get('schema_version') != 1 or not e.get('rooms'):
         raise ValueError('Expected schema_version 1 and a nonempty room inventory')
@@ -104,28 +51,10 @@ def validate_evidence(e, size):
             raise ValueError('Room needs sources and supporting evidence')
         point(room['label_xy'])
     metrics, dims = e['metrics'], e.get('dimensions', [])
-    if metrics['status'] not in ('available', 'absent', 'unusable'):
-        raise ValueError('Invalid metric status')
-    if metrics['status'] == 'available' and not dims:
-        raise ValueError('Available metrics need selected dimensions')
-    if metrics['status'] != 'available' and (dims or not metrics.get('reason')):
-        raise ValueError('Unavailable metrics need a reason and no dimensions')
-    for d in dims:
-        if len(d['endpoints_px']) != 2 or not positive(d['value_m']):
-            raise ValueError('Invalid measurement')
-        for p in d['endpoints_px']:
-            point(p)
-        calculated = dimension_value(d, size)
-        if not positive(calculated) or not math.isclose(calculated, d['value_m'], rel_tol=1e-6, abs_tol=1e-6):
-            raise ValueError('Dimension differs from its source calculation')
-        if d.get('approximate'):
-            expected = f'≈{calculated:.1f} m'
-        else:
-            expected = f'{calculated:.2f} m'
-        if d['label'] != expected:
-            raise ValueError(f'Dimension text must be {expected!r}')
-        if not d.get('kind') or not d.get('evidence'):
-            raise ValueError('Dimension needs a measurement kind and evidence')
+    if dims or metrics.get('status') == 'available':
+        raise ValueError('Metric annotations are disabled for all datasets; dimensions must be empty')
+    if metrics.get('status') not in ('disabled', 'absent', 'unusable') or not metrics.get('reason'):
+        raise ValueError('Metrics need a disabled status and reason; legacy absent/unusable accepted without dimensions')
 
 
 def audit(args):
@@ -138,28 +67,9 @@ def audit(args):
             with Image.open(src) as im:
                 row['size'] = list(im.size)
                 im.verify()
-            meta = src.parent.parent / 'camera_plan/camera_params_plan.json'
-            row['metadata'] = str(meta) if meta.exists() else None
-            row['metric_status'] = 'not_inspected_requires_adapter' if args.dataset == 'generic' else 'absent'
-            row['room_semantics'] = 'not_detected'
-            if args.dataset in ('tdhm3d', 'realsee'):
-                meta = (src.parent.parent/'camera_plan/camera_params_plan.json' if args.dataset == 'tdhm3d'
-                        else src.parent/'render.log')
-                row['metadata'] = str(meta) if meta.exists() else None
-                if meta.exists():
-                    row['metric_status'] = 'present_requires_rgb_registration'
-                    try:
-                        row['meters_per_pixel'] = orthographic_scale(meta, args.dataset, row['size'])
-                    except (ValueError, KeyError, TypeError) as err:
-                        row['metric_status'] = 'unusable'
-                        row['projection_error'] = str(err)
-            elif args.dataset == 'fpstru3d':
-                # Do not open camera_plan, even if it appears internally consistent.
-                row['metadata'] = None
-                row['metric_status'] = 'unusable'
-                row['metric_reason'] = ('camera_plan is untrusted and excluded; '
-                    'no independent calibrated source has been established by this adapter')
-                row['room_semantics'] = 'requires_visual_inspection'
+            row['metric_status'] = 'disabled'
+            row['metric_reason'] = 'Metric annotations are excluded for all datasets'
+            row['room_semantics'] = 'requires_visual_inspection'
             out = src.parent.parent / 'floorplan_symbolic'
             final, record = out/'floorplan_symbolic.png', out/'floorplan_symbolic.json'
             row['output_status'] = 'pending'
@@ -170,6 +80,7 @@ def audit(args):
                     if (provenance.get('status') == 'reviewed'
                             and provenance.get('output_sha256') == digest(final)
                             and provenance.get('input_sha256') == digest(src)):
+                        validate_evidence(provenance['evidence'], tuple(row['size']))
                         row['output_status'] = 'accepted'
             elif (out/'floorplan_symbolic.candidate.png').exists():
                 row['output_status'] = 'candidate'
@@ -203,8 +114,6 @@ def prepare(args):
                    'label_normalized': [round(room['label_xy'][0]/size[0], 4),
                                         round(room['label_xy'][1]/size[1], 4)]}
                   for room in e['rooms']],
-        'dimensions': [{k: d[k] for k in ('label', 'kind', 'endpoints_px')}
-                       for d in e.get('dimensions', [])],
         'geometry_notes': e.get('geometry_notes', '')}
     prompt = f'''Use case: style-transfer. Image 1 is the overhead RGB EDIT TARGET;
 image 2 is STYLE ONLY. Convert image 1 to a symbolic architectural floorplan.
@@ -216,13 +125,11 @@ positions/categories. Flatten vertical faces to overhead footprints. Do not add
 rooms, partitions, windows, furniture or unsupported door swings. Do not copy
 the reference apartment's geometry, names, or dimensions. No textures or shadows.
 Place each name from the evidence exactly once in its specified region, avoiding
-furniture and walls. Keep open functional zones connected. Draw only the supplied
-dimension labels with endpoints corresponding to their architectural extents,
-using existing whitespace and fine dimension lines. Do not invent measurements.
-Only room/zone names and the necessary dimension labels may appear as text.
-No footnotes, corner captions, small-print explanations or disclaimers, including
-"Approx. outer dimensions". Keep all uncertainty and provenance in companion
-JSON, not on the image. The approx symbol on dimension labels is allowed.
+furniture and walls. Keep open functional zones connected.
+Only room/zone names may appear as text. No metric measurements, units, area
+values, scale bars, dimension lines, ticks or arrows, even if source data has scale.
+No footnotes, corner captions, small-print explanations or disclaimers.
+Keep all uncertainty and provenance in companion JSON, not on the image.
 No extra title, compass, legend or annotations.
 Draw only this reviewed visual inventory. Source-pixel and normalized coordinates
 refer to image 1, not to the style reference. Never print coordinate numbers,

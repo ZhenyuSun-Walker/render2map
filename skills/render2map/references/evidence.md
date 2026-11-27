@@ -11,7 +11,7 @@ inside the canvas. One evidence file per scene, schema version 1:
      "basis": "visual_verified", "sources": ["rgb_td/rgb_td_mirror.png"],
      "evidence": "A bed and bedside furniture are visible inside this room."}
   ],
-  "metrics": {"status": "absent", "reason": "No calibration in this dataset."},
+  "metrics": {"status": "disabled", "reason": "No metric annotations for any dataset."},
   "dimensions": [],
   "geometry_notes": "Retain the diagonal partition and the open connection.",
   "unresolved": []
@@ -21,19 +21,11 @@ inside the canvas. One evidence file per scene, schema version 1:
 Room `basis`: `dataset_annotation`, `user_confirmed`, `visual_verified`, or
 `unresolved`. `visual_verified` means reviewed visual identification, never
 dataset ground truth. Record all unresolved regions, including unlabeled ones.
-`metrics.status`: `available`, `absent`, or `unusable`. Supply a reason for the
-latter two; `available` requires at least one verified dimension.
-
-Each dimension has `id`, `label`, `value_m`, `approximate`, `kind` (such as
-`outside_width`), `endpoints_px`, and `evidence`. For exact geometry use
-`method: source_geometry` and document source path, units and calculation in
-`evidence`. FP Stru3D `camera_plan` is excluded as unreliable: the legacy
-`fpstru3d_plane` method is rejected. Use no dimensions unless an independent
-trustworthy source is established; see [fpstru3d.md](fpstru3d.md).
-For TDHM3D/RealSee3D traced dimensions use `method: orthographic`,
-`calibration_kind`, `metadata_path`, and `registration_evidence`; see
-[other-datasets.md](other-datasets.md). For other datasets calculate from their own
-verified calibration and use `source_geometry`; never inherit FP Stru3D projection.
+Use `metrics.status: disabled` and a reason, with `dimensions: []` for every
+dataset. Metric annotation is outside this skill's output contract, regardless
+of calibration availability. The helper rejects nonempty dimensions and legacy
+`available` metric evidence. Legacy `absent`/`unusable` records without dimensions
+can still be read; new records should use `disabled`.
 
 Optional `anchors_px` lists architectural anchor coordinates and their meanings;
 include them in `geometry_notes` if generated guidance needs them. Labels may be
@@ -56,8 +48,7 @@ After visually inspecting the generated candidate, write:
 }
 ```
 
-Only mark checks true after inspection. Dimensions with absent/unusable metric
-evidence pass only if the output contains no fabricated dimension text.
+Only mark checks true after inspection. The `dimensions` review check means absence of metric annotations: it passes only if the output contains no measurement text or dimension lines, ticks, units, area labels or scale bars.
 No automatic image check establishes exact topology or correct room semantics.
 Finalization rejects unresolved names and failed reviews unless `--draft` is
 selected. Drafts carry status `candidate_needs_review` and are not training-ready.

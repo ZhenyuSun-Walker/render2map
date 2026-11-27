@@ -1,30 +1,350 @@
 {
-  "date": "2026-11-27",
-  "method": "One inspected pilot scene per additional dataset group; not a statistical accuracy benchmark",
-  "helper_tests_passed": 9,
+  "policy": "Room names only; no metric annotations for any dataset",
+  "summary": {
+    "existing_updated": 6,
+    "new_generated": 12,
+    "total": 18,
+    "new_visual_room_labels_pass": 9,
+    "new_no_metric_annotations_pass": 12,
+    "new_no_corner_notes_pass": 12,
+    "new_full_fidelity_accepted": 0,
+    "user_review_pending": 18,
+    "status": "candidates_need_user_review",
+    "ground_truth_accuracy": "not_measured"
+  },
   "cases": [
     {
-      "dataset_group": "tdhm3d",
+      "group": "fpstru3d",
+      "scene": "stru3d_00020",
+      "batch": "expanded",
+      "checks": {
+        "geometry": false,
+        "openings_connectivity": false,
+        "fixtures_furniture": false,
+        "room_labels": true,
+        "dimensions": true,
+        "style": true
+      },
+      "notes": [
+        "重新检查后把 Entry 移到左侧入户通道，撤回把右侧柜体侧面当作独立入口区域的解释。",
+        "重试后画幅占比更接近原图，但仍有墙线、开口和局部比例偏差。",
+        "客厅座椅类别/数量和餐桌椅符号仍与原图不完全一致。",
+        "无 metric 数字、单位、尺寸线、比例尺或角落说明文字。"
+      ],
+      "unresolved": [],
+      "user_review": "pending"
+    },
+    {
+      "group": "fpstru3d",
+      "scene": "stru3d_00600",
+      "batch": "expanded",
+      "checks": {
+        "geometry": false,
+        "openings_connectivity": false,
+        "fixtures_furniture": false,
+        "room_labels": true,
+        "dimensions": true,
+        "style": true
+      },
+      "notes": [
+        "四间卧室、两间卫浴、阳台和开放客餐厅的名称在对应区域。",
+        "部分床的朝向、卫浴设施及柜体符号发生变化；开口与墙体连接未达到严格一致。",
+        "北侧阳台及外轮廓相对画布的位置有偏移。",
+        "无 metric 数字、单位、尺寸线、比例尺或角落说明文字。"
+      ],
+      "unresolved": [],
+      "user_review": "pending"
+    },
+    {
+      "group": "fpstru3d",
+      "scene": "stru3d_01500",
+      "batch": "expanded",
+      "checks": {
+        "geometry": false,
+        "openings_connectivity": false,
+        "fixtures_furniture": false,
+        "room_labels": true,
+        "dimensions": true,
+        "style": false
+      },
+      "notes": [
+        "室内 RGB 确认是餐厅，Dining area 命名有依据。",
+        "图形仍保留大量家具透视侧面，未完全转成正投影符号。",
+        "新增了不能从原图确认方向的门扇弧线；桌椅布局与占图范围改变。",
+        "无 metric 数字、单位、尺寸线、比例尺或角落说明文字。"
+      ],
+      "unresolved": [],
+      "user_review": "pending"
+    },
+    {
+      "group": "tdhm3d",
+      "scene": "00001-UVdNNRcVyV1_floor1",
+      "batch": "expanded",
+      "checks": {
+        "geometry": false,
+        "openings_connectivity": false,
+        "fixtures_furniture": false,
+        "room_labels": false,
+        "dimensions": true,
+        "style": true
+      },
+      "notes": [
+        "室内视角支持多卧室住宿空间以及中央厨房/餐厅/起居区。",
+        "Room 1 用途和下方卧室分隔仍不确定；不能视为全部房名准确。",
+        "楼梯区域多出卫浴形状的设施；厨房出现重复灶具，部分飘窗、墙线与连接被规则化。",
+        "无 metric 数字、单位、尺寸线、比例尺或角落说明文字。"
+      ],
+      "unresolved": [
+        "Room 1 function is unresolved; exact lower bedroom subdivision and completeness need user review."
+      ],
+      "user_review": "pending"
+    },
+    {
+      "group": "tdhm3d",
+      "scene": "00006-HkseAnWCgqk_floor2",
+      "batch": "expanded",
+      "checks": {
+        "geometry": false,
+        "openings_connectivity": false,
+        "fixtures_furniture": false,
+        "room_labels": false,
+        "dimensions": true,
+        "style": true
+      },
+      "notes": [
+        "室内视角确认厨房和左侧阳台，餐桌可在 overhead 中辨认。",
+        "Room 1、Room 2 为待确认占位名，Hall 的具体功能也需复核。",
+        "阳台扫描缺口被画成规整墙折线；黄色灯光/光斑被画成圆形物件，下方补出沙发。",
+        "无 metric 数字、单位、尺寸线、比例尺或角落说明文字。"
+      ],
+      "unresolved": [
+        "Right-hand rooms lack sufficient semantic evidence; Room 1 and Room 2 deliberately unresolved. Hall is a broad circulation label, exact open-zone function uncertain."
+      ],
+      "user_review": "pending"
+    },
+    {
+      "group": "tdhm3d",
+      "scene": "00030-LPEMkRVudUm_floor1",
+      "batch": "expanded",
+      "checks": {
+        "geometry": false,
+        "openings_connectivity": false,
+        "fixtures_furniture": false,
+        "room_labels": false,
+        "dimensions": true,
+        "style": true
+      },
+      "notes": [
+        "保留了建筑位于画布下半部的总体构图，但小房间与物件仍有明显简化。",
+        "Room 1—7 用途缺乏足够证据，名称核查未通过。",
+        "顶部细长区域出现楼梯状符号，底部房间补出卫浴符号；开口与设施不能据此当作真值。",
+        "无 metric 数字、单位、尺寸线、比例尺或角落说明文字。"
+      ],
+      "unresolved": [
+        "Multiple rooms have ambiguous function; Room 1 through Room 7 are placeholders. Small openings and complete room inventory remain uncertain."
+      ],
+      "user_review": "pending"
+    },
+    {
+      "group": "realsee_real",
+      "scene": "scene_00002",
+      "batch": "expanded",
+      "checks": {
+        "geometry": false,
+        "openings_connectivity": false,
+        "fixtures_furniture": false,
+        "room_labels": true,
+        "dimensions": true,
+        "style": true
+      },
+      "notes": [
+        "两间卧室、一间卫浴、厨房与开放客餐厅的名称与可见用途相符。",
+        "首轮擅自加入浴缸；局部修正已换为淋浴符号。",
+        "淋浴、洗衣设施的精确位置及门洞仍需核查；外轮廓与原扫描并非逐点一致。",
+        "无 metric 数字、单位、尺寸线、比例尺或角落说明文字。"
+      ],
+      "unresolved": [],
+      "user_review": "pending"
+    },
+    {
+      "group": "realsee_real",
+      "scene": "scene_00351",
+      "batch": "expanded",
+      "checks": {
+        "geometry": false,
+        "openings_connectivity": false,
+        "fixtures_furniture": false,
+        "room_labels": true,
+        "dimensions": true,
+        "style": true
+      },
+      "notes": [
+        "三间卧室、两间卫浴、客厅、餐厅、厨房与入口有可见语义依据。",
+        "上左 Bathroom 1 的浴缸符号缺乏当前证据支持，保留为设施问题。",
+        "多处入口、窄走廊和窗线被规则化，尚不能确认拓扑全部正确。",
+        "无 metric 数字、单位、尺寸线、比例尺或角落说明文字。"
+      ],
+      "unresolved": [],
+      "user_review": "pending"
+    },
+    {
+      "group": "realsee_real",
+      "scene": "scene_00979",
+      "batch": "expanded",
+      "checks": {
+        "geometry": false,
+        "openings_connectivity": false,
+        "fixtures_furniture": false,
+        "room_labels": true,
+        "dimensions": true,
+        "style": true
+      },
+      "notes": [
+        "三卧室、三卫浴和客餐厨区域的名称与可见内容相符。",
+        "主轮廓和长走廊关系大体保留，但房间宽度、墙厚与门洞精确关系尚未确认。",
+        "座椅和卫浴小物件被简化，不能把视觉整洁当作设施一致。",
+        "无 metric 数字、单位、尺寸线、比例尺或角落说明文字。"
+      ],
+      "unresolved": [],
+      "user_review": "pending"
+    },
+    {
+      "group": "realsee_synthetic",
+      "scene": "synthetic_scene_00002",
+      "batch": "expanded",
+      "checks": {
+        "geometry": false,
+        "openings_connectivity": false,
+        "fixtures_furniture": false,
+        "room_labels": true,
+        "dimensions": true,
+        "style": true
+      },
+      "notes": [
+        "全景核对了左下厨房、顶部阳台、三间卧室及右侧两处湿区；底部标为 Entry。",
+        "右侧卫浴与洗衣设施的形状/数量、房门开口仍有偏差或证据不足。",
+        "卧室与 Hall 的窄通道被规则化；主轮廓接近不等于拓扑严格通过。",
+        "无 metric 数字、单位、尺寸线、比例尺或角落说明文字。"
+      ],
+      "unresolved": [],
+      "user_review": "pending"
+    },
+    {
+      "group": "realsee_synthetic",
+      "scene": "synthetic_scene_00500",
+      "batch": "expanded",
+      "checks": {
+        "geometry": false,
+        "openings_connectivity": false,
+        "fixtures_furniture": false,
+        "room_labels": true,
+        "dimensions": true,
+        "style": true
+      },
+      "notes": [
+        "一卧室、厨房、卫浴、开放客餐厅、阳台与入口名称有依据。",
+        "首轮卫浴生成相邻两个马桶；局部修正已移除多余的小马桶。",
+        "入口处柜体/挂衣设施被画成洗手盆形状；局部开口和家具仍需复核。",
+        "无 metric 数字、单位、尺寸线、比例尺或角落说明文字。"
+      ],
+      "unresolved": [],
+      "user_review": "pending"
+    },
+    {
+      "group": "realsee_synthetic",
+      "scene": "synthetic_scene_04000",
+      "batch": "expanded",
+      "checks": {
+        "geometry": false,
+        "openings_connectivity": false,
+        "fixtures_furniture": false,
+        "room_labels": true,
+        "dimensions": true,
+        "style": true
+      },
+      "notes": [
+        "狭长布局中的三处床区和客餐厨区域得到保留，房名可视核对。",
+        "小卫生间中可见设施被省略/简化；底部 Entry 与小卧室连接及门洞未确认。",
+        "不能因主轮廓接近和文字正确就认定整个场景通过。",
+        "无 metric 数字、单位、尺寸线、比例尺或角落说明文字。"
+      ],
+      "unresolved": [],
+      "user_review": "pending"
+    },
+    {
+      "group": "fpstru3d",
+      "scene": "stru3d_00000",
+      "batch": "existing",
+      "checks": {
+        "geometry": false,
+        "openings_connectivity": false,
+        "fixtures_furniture": false,
+        "room_labels": true,
+        "dimensions": true,
+        "style": true
+      },
+      "notes": [
+        "Six visual room/zone names are present, with indoor cross-checks for Shower and Kitchen/Dining.",
+        "This is a style-review candidate, not a geometry-accepted training target.",
+        "Shower access is drawn closed; source footprint has expanded within the canvas; an extra right-hand seat appears in the living room.",
+        "All metric text and exterior dimension lines/ticks removed; only room names remain.",
+        "Previously documented geometry/opening/furniture defects remain unaccepted; this local edit is not a new geometry validation.",
+        "Prior camera-derived measurements withdrawn; see validation-withdrawn-camera-metrics/WITHDRAWN.json."
+      ],
+      "unresolved": [],
+      "user_review": "pending"
+    },
+    {
+      "group": "fpstru3d",
+      "scene": "stru3d_00001",
+      "batch": "existing",
+      "checks": {
+        "geometry": false,
+        "openings_connectivity": false,
+        "fixtures_furniture": false,
+        "room_labels": true,
+        "dimensions": true,
+        "style": false
+      },
+      "notes": [
+        "All eight requested room/zone names are present; visual identification is not dataset ground truth.",
+        "Small upper-left enclosure has an unsupported beveled corner, likely copied from a vertical face.",
+        "Cabinet and glazing drawings retain perspective faces; furniture geometry and access openings require correction.",
+        "Overall layout has expanded within the canvas relative to the overhead input.",
+        "All metric text and exterior dimension lines/ticks removed; only room names remain.",
+        "Previously documented geometry/opening/furniture defects remain unaccepted; this local edit is not a new geometry validation.",
+        "Prior camera-derived measurements withdrawn; see validation-withdrawn-camera-metrics/WITHDRAWN.json."
+      ],
+      "unresolved": [],
+      "user_review": "pending"
+    },
+    {
+      "group": "fpstru3d",
+      "scene": "stru3d_00002",
+      "batch": "existing",
+      "checks": {
+        "geometry": false,
+        "openings_connectivity": false,
+        "fixtures_furniture": false,
+        "room_labels": true,
+        "dimensions": true,
+        "style": true
+      },
+      "notes": [
+        "All eight requested labels are present, including three bedrooms, two bathroom compartments and upper-left Kitchen verified by indoor stove/hood view.",
+        "Generated footprint is taller and larger than the source footprint in normalized image coordinates.",
+        "Bed orientations, bathroom fixture symbols and exact opening connectivity are not faithfully preserved.",
+        "All metric text and exterior dimension lines/ticks removed; only room names remain.",
+        "Previously documented geometry/opening/furniture defects remain unaccepted; this local edit is not a new geometry validation.",
+        "Prior camera-derived measurements withdrawn; see validation-withdrawn-camera-metrics/WITHDRAWN.json."
+      ],
+      "unresolved": [],
+      "user_review": "pending"
+    },
+    {
+      "group": "tdhm3d",
       "scene": "00000-kfPV7w3FaU5_floor1",
-      "input_size": [
-        896,
-        896
-      ],
-      "generated_size": [
-        1254,
-        1254
-      ],
-      "input_sha256": "cfa110c58734b6b4f2ca16c82c83358fb2170cf9266dfdf63931fd6b41bd2d51",
-      "selected_room_labels": [
-        "Living room",
-        "Dining",
-        "Hall",
-        "Stairs",
-        "Kitchen",
-        "WC / utility"
-      ],
-      "metric_label": "\u22489.0 m",
-      "metric_value_m": 8.971306939647622,
+      "batch": "existing",
       "checks": {
         "geometry": false,
         "openings_connectivity": false,
@@ -37,37 +357,16 @@
         "Six room/zone labels and the approximate 9.0 m extent are present; no small print.",
         "The long living/dining partition is shortened or removed in the candidate; connectivity therefore differs.",
         "Lower external corners and furniture/stair symbols were regularized or inferred.",
-        "Orthographic scale and camera correspondences validated; dimensions are traced estimates, not surveyed measurements."
+        "All exterior measurement text and dimension lines removed; room labels remain.",
+        "Previous geometry/opening/fixture limitations remain; removing metrics does not establish fidelity."
       ],
-      "status": "candidate_needs_review",
-      "iterations": 1
+      "unresolved": [],
+      "user_review": "pending"
     },
     {
-      "dataset_group": "realsee_real",
+      "group": "realsee_real",
       "scene": "scene_00001",
-      "input_size": [
-        4096,
-        4096
-      ],
-      "generated_size": [
-        1254,
-        1254
-      ],
-      "input_sha256": "33994ea4b14d5093c353ed034d4fbb84c58ca04a7ea476b8d3a2e8c9cc10fc34",
-      "selected_room_labels": [
-        "Bathroom 1",
-        "Hall 1",
-        "Kitchen",
-        "Study",
-        "Hall 2",
-        "Bathroom 2",
-        "Bedroom 1",
-        "Bedroom 2",
-        "Living room",
-        "Dining"
-      ],
-      "metric_label": "\u224813.2 m",
-      "metric_value_m": 13.2288816,
+      "batch": "existing",
       "checks": {
         "geometry": false,
         "openings_connectivity": false,
@@ -80,38 +379,16 @@
         "Ten room/zone labels and approximate 13.2 m width are present; no small print.",
         "Initial generation duplicated a WC, added a kitchen island and used a bathtub symbol for a shower. One targeted correction removed these defects.",
         "Missing scan regions still led to regularized/inferred boundaries and unverified furniture; exact connectivity is not established.",
-        "The render log scale matches image dimensions, but its pending-save filename prevents complete final-file provenance verification."
+        "All exterior measurement text and dimension lines removed; room labels remain.",
+        "Previous geometry/opening/fixture limitations remain; removing metrics does not establish fidelity."
       ],
-      "status": "candidate_needs_review",
-      "iterations": 2
+      "unresolved": [],
+      "user_review": "pending"
     },
     {
-      "dataset_group": "realsee_synthetic",
+      "group": "realsee_synthetic",
       "scene": "synthetic_scene_00001",
-      "input_size": [
-        4096,
-        4096
-      ],
-      "generated_size": [
-        1254,
-        1254
-      ],
-      "input_sha256": "8b137a9f652e78863af401370a42ae03a782572c48e82dd3eb0a11a13138bfe7",
-      "selected_room_labels": [
-        "Terrace",
-        "Living room",
-        "Dining",
-        "Bedroom 1",
-        "Bathroom 1",
-        "Kitchen",
-        "Bedroom 2",
-        "Bathroom 2",
-        "Hall",
-        "Bathroom 3",
-        "Study"
-      ],
-      "metric_label": "\u224820.5 m",
-      "metric_value_m": 20.4864795,
+      "batch": "existing",
       "checks": {
         "geometry": true,
         "openings_connectivity": false,
@@ -125,10 +402,11 @@
         "A side table was initially drawn as a second armchair; one targeted edit restored the round side-table symbol.",
         "Main footprint and major room relationships agree visually with the source; exact opening widths and all minor fixture symbols do not pass strict review.",
         "Bathroom 2 bathtub/vanity symbolism and small passage boundaries require further verification.",
-        "The approximate 20.5 m height matches the render-log scale calculation."
+        "All exterior measurement text and dimension lines removed; room labels remain.",
+        "Previous geometry/opening/fixture limitations remain; removing metrics does not establish fidelity."
       ],
-      "status": "candidate_needs_review",
-      "iterations": 2
+      "unresolved": [],
+      "user_review": "pending"
     }
   ]
 }

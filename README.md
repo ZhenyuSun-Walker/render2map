@@ -25,31 +25,30 @@ The installed copy is a normal Codex skill cache. The source of truth is this re
 
 ```text
 Use $render2map to convert the overhead RGB images in this dataset into symbolic floorplans.
-Cross-check ambiguous room names against available indoor views. Use metadata-backed dimensions
-when calibration is valid. Save results in each scene's floorplan_symbolic directory.
+Cross-check ambiguous room names against available indoor views. Do not add metric annotations. Save results in each scene's floorplan_symbolic directory.
 ```
 
 The generator receives the overhead RGB and a style reference. Indoor RGB/panoramas may be inspected for room-name verification when authorized; they are not geometry references for generation.
 
 - White background, black walls, fine furniture/fixture outlines, restrained neutral fills.
-- Text is restricted to room names and necessary dimensions. No footnotes, captions or corner small print.
-- Room evidence, metric calculations, uncertainties and review results stay in companion JSON.
+- Text is restricted to room names only. No measurements, units, scale bars or dimension lines. No footnotes, captions or corner small print.
+- Room evidence, uncertainties and review results stay in companion JSON.
 - Input dimensions and aspect ratio are preserved. Uniform whole-canvas resampling is recorded; it does not create native detail.
 - Unverified results are saved as `floorplan_symbolic.candidate.png`; reviewed results use `floorplan_symbolic.png`.
 
 ## Dataset adapters
 
-| Dataset | Overhead input | Metric source |
+| Dataset | Overhead input | Metric annotations |
 | --- | --- | --- |
-| FP Stru3D | `rgb_td/rgb_td_mirror.png` | No dimensions by default; camera_plan excluded as unreliable; independent evidence required |
-| TDHM3D | `rgb_td/rgb_td.png` | Orthographic `meters_per_pixel` and camera correspondences |
-| RealSee3D real-world | `rgb_td/rgb_td.png` | Same-render log with raster dimensions and meters/pixel |
-| RealSee3D synthetic | `rgb_td/rgb_td.png` | Same-render log with raster dimensions and meters/pixel |
-| Other datasets | Explicit input path | Dataset-specific verified calibration, or no dimensions |
+| FP Stru3D | `rgb_td/rgb_td_mirror.png` | Disabled |
+| TDHM3D | `rgb_td/rgb_td.png` | Disabled |
+| RealSee3D real-world | `rgb_td/rgb_td.png` | Disabled |
+| RealSee3D synthetic | `rgb_td/rgb_td.png` | Disabled |
+| Other datasets | Explicit input path | Disabled |
 
 ## Runtime and checks
 
-Use Codex's built-in image-generation tool. The included Python helper performs calibration checks, prompt preparation and reviewed output handling; it does not call an image API. Python 3.9+ and Pillow 9.1+ are required for the helper. No API key is needed for the built-in tool.
+Use Codex's built-in image-generation tool. The included Python helper validates room evidence, prepares prompts and saves reviewed outputs; it does not call an image API. Python 3.9+ and Pillow 9.1+ are required for the helper. No API key is needed for the built-in tool.
 
 ```bash
 python -m unittest discover -s skills/render2map/scripts -p 'test_render2map.py'
