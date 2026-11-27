@@ -43,21 +43,26 @@ class Render2MapTests(unittest.TestCase):
         return argparse.Namespace(job=str(self.root/'work/job.json'),
             candidate=str(candidate), review=str(review), draft=draft)
 
-    def test_projection_and_height_correction(self):
-        d = {'scene_mapping': {'resolution': 100, 'cam_height_mm': 8000,
-            'scale_pixels_per_mm': 0.1, 'mm_per_pixel': 10, 'center_mm': [0, 0]},
-            'cameras': [{'original_world_coords': {'x_mm': 100, 'y_mm': 200, 'z_mm': 4000},
-                         'position_plan': {'u': 30, 'v': 90}}]}
-        self.assertEqual(r.projection_check(d), 0)
-        meta = self.root/'meta.json'
-        r.write(meta, d)
-        dim = {'method': 'fpstru3d_plane', 'metadata_path': str(meta),
-            'plane_z_mm': 4000, 'plane_evidence': 'Synthetic known plane',
-            'endpoints_px': [[10, 20], [90, 20]], 'approximate': True}
-        self.assertAlmostEqual(r.dimension_value(dim, (100, 100)), 0.4)
-        d['cameras'][0]['position_plan']['u'] += 2
-        with self.assertRaises(ValueError):
-            r.projection_check(d)
+    def test_fp_camera_dimensions_rejected_without_reading_metadata(self):
+        dim = {'method': 'fpstru3d_plane', 'metadata_path': '/nonexistent/camera.json',
+               'plane_z_mm': 2800, 'plane_evidence': 'Claimed wall height',
+               'endpoints_px': [[10, 20], [90, 20]], 'approximate': True}
+        with self.assertRaisesRegex(ValueError, 'camera_plan is untrusted'):
+            r.dimension_value(dim, (100, 100))
+
+    def test_fp_audit_ignores_unreadable_camera_metadata(self):
+        scene = self.root/'dataset/stru3d_test'
+        (scene/'rgb_td').mkdir(parents=True)
+        Image.new('RGB', (100, 100), 'white').save(scene/'rgb_td/rgb_td_mirror.png')
+        (scene/'camera_plan').mkdir()
+        (scene/'camera_plan/camera_params_plan.json').write_text('invalid JSON must never be parsed')
+        out = self.root/'audit.json'
+        r.audit(argparse.Namespace(root=str(scene.parent), dataset='fpstru3d', pattern=None, out=str(out)))
+        row = r.read(out)['scenes'][0]
+        self.assertEqual(row['metric_status'], 'unusable')
+        self.assertNotIn('error', row)
+        self.assertNotIn('mm_per_pixel', row)
+        self.assertIsNone(row['metadata'])
 
     def test_missing_metrics_cannot_have_dimension(self):
         e = copy.deepcopy(self.evidence)

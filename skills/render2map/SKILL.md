@@ -33,7 +33,9 @@ contract across datasets. Never assume FP Stru3D's projection or units elsewhere
 
 Use the user-designated overhead RGB as the sole visual geometry input to image
 generation. For FP Stru3D this is `rgb_td/rgb_td_mirror.png`. The style reference
-supplies appearance only. Metadata supplies metric calibration. When the user
+supplies appearance only. Only trustworthy, independently validated metadata may supply metric calibration.
+FP Stru3D `camera_plan` is excluded as unreliable; do not read or use it.
+Omit FP Stru3D dimensions unless a separate trustworthy source is established. When the user
 allows semantic cross-checking, inspect available indoor RGB views solely to
 verify room names; record those sources and do not pass them as generation
 references or transfer their perspective/geometry into the output. Respect any

@@ -41,7 +41,7 @@ The generator receives the overhead RGB and a style reference. Indoor RGB/panora
 
 | Dataset | Overhead input | Metric source |
 | --- | --- | --- |
-| FP Stru3D | `rgb_td/rgb_td_mirror.png` | Millimeter perspective camera metadata; measurement-plane validation required |
+| FP Stru3D | `rgb_td/rgb_td_mirror.png` | No dimensions by default; camera_plan excluded as unreliable; independent evidence required |
 | TDHM3D | `rgb_td/rgb_td.png` | Orthographic `meters_per_pixel` and camera correspondences |
 | RealSee3D real-world | `rgb_td/rgb_td.png` | Same-render log with raster dimensions and meters/pixel |
 | RealSee3D synthetic | `rgb_td/rgb_td.png` | Same-render log with raster dimensions and meters/pixel |

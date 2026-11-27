@@ -34,28 +34,6 @@ def positive(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value > 0
 
 
-def projection_check(data):
-    """Check internal camera metadata consistency, not RGB registration."""
-    m = data['scene_mapping']
-    h, s, r = m['cam_height_mm'], m['scale_pixels_per_mm'], m['resolution']
-    if not all(positive(v) for v in [h, s, r, m['mm_per_pixel']]):
-        raise ValueError('Invalid calibration values')
-    if not math.isclose(s * m['mm_per_pixel'], 1, rel_tol=1e-5):
-        raise ValueError('Inconsistent reciprocal pixel scales')
-    cx, cy = m['center_mm']
-    errors = []
-    for cam in data['cameras']:
-        w, p = cam['original_world_coords'], cam['position_plan']
-        if not all(math.isfinite(w[k]) for k in ['x_mm', 'y_mm', 'z_mm']) or w['z_mm'] >= h:
-            raise ValueError('Invalid camera world position')
-        f = s * h / (h-w['z_mm'])
-        u, v = r/2 - (w['x_mm']-cx)*f, r/2 + (w['y_mm']-cy)*f
-        errors.append(math.hypot(u-p['u'], v-p['v']))
-    if not errors or not math.isfinite(max(errors)) or max(errors) > 0.1:
-        raise ValueError('Projection convention not verified against cameras')
-    return max(errors)
-
-
 def orthographic_scale(path, kind, size):
     """Read explicit dataset calibration; verify internal raster conventions."""
     if kind == 'tdhm3d':
@@ -99,20 +77,9 @@ def dimension_value(d, size):
         if not d.get('evidence'):
             raise ValueError('Dimension needs source geometry, units and calculation')
         return d['value_m']
-    if d['method'] != 'fpstru3d_plane':
-        raise ValueError('Unsupported measurement method')
-    data = read(d['metadata_path'])
-    projection_check(data)
-    m = data['scene_mapping']
-    if size != (m['resolution'], m['resolution']):
-        raise ValueError('Calibration resolution differs from input')
-    z, h = d['plane_z_mm'], m['cam_height_mm']
-    if not math.isfinite(z) or z >= h or not d.get('plane_evidence'):
-        raise ValueError('A verified measurement plane below the camera is required')
-    if d.get('approximate') is not True:
-        raise ValueError('Image-traced dimensions must be approximate')
-    a, b = d['endpoints_px']
-    return math.hypot(a[0]-b[0], a[1]-b[1]) * m['mm_per_pixel'] * (h-z)/h / 1000
+    if d['method'] == 'fpstru3d_plane':
+        raise ValueError('FP Stru3D camera_plan is untrusted; camera-derived dimensions are disabled')
+    raise ValueError('Unsupported measurement method')
 
 
 def validate_evidence(e, size):
@@ -186,18 +153,13 @@ def audit(args):
                     except (ValueError, KeyError, TypeError) as err:
                         row['metric_status'] = 'unusable'
                         row['projection_error'] = str(err)
-            elif args.dataset == 'fpstru3d' and meta.exists():
-                d = read(meta)
-                row['metadata_keys'] = sorted(d)
-                m = d.get('scene_mapping', {})
-                if positive(m.get('mm_per_pixel')):
-                    row['metric_status'] = 'present_requires_plane_and_rgb_registration'
-                    row['mm_per_pixel'] = m['mm_per_pixel']
-                    try:
-                        row['projection_residual_px'] = projection_check(d)
-                    except (ValueError, KeyError, TypeError) as err:
-                        row['projection_error'] = str(err)
-                row['room_semantics'] = 'requires_inspection' if any(k in d for k in ('rooms', 'semantics', 'room_types')) else 'not_in_camera_json'
+            elif args.dataset == 'fpstru3d':
+                # Do not open camera_plan, even if it appears internally consistent.
+                row['metadata'] = None
+                row['metric_status'] = 'unusable'
+                row['metric_reason'] = ('camera_plan is untrusted and excluded; '
+                    'no independent calibrated source has been established by this adapter')
+                row['room_semantics'] = 'requires_visual_inspection'
             out = src.parent.parent / 'floorplan_symbolic'
             final, record = out/'floorplan_symbolic.png', out/'floorplan_symbolic.json'
             row['output_status'] = 'pending'

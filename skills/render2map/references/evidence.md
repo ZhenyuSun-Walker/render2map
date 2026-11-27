@@ -27,9 +27,9 @@ latter two; `available` requires at least one verified dimension.
 Each dimension has `id`, `label`, `value_m`, `approximate`, `kind` (such as
 `outside_width`), `endpoints_px`, and `evidence`. For exact geometry use
 `method: source_geometry` and document source path, units and calculation in
-`evidence`. For FP Stru3D image tracing use `method: fpstru3d_plane`,
-`metadata_path`, `plane_z_mm`, and `plane_evidence`; the helper calculates the
-value independently, checks the declared value/label, and requires approximation.
+`evidence`. FP Stru3D `camera_plan` is excluded as unreliable: the legacy
+`fpstru3d_plane` method is rejected. Use no dimensions unless an independent
+trustworthy source is established; see [fpstru3d.md](fpstru3d.md).
 For TDHM3D/RealSee3D traced dimensions use `method: orthographic`,
 `calibration_kind`, `metadata_path`, and `registration_evidence`; see
 [other-datasets.md](other-datasets.md). For other datasets calculate from their own
