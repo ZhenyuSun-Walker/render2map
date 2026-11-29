@@ -80,8 +80,22 @@ def audit(args):
                     if (provenance.get('status') == 'reviewed'
                             and provenance.get('output_sha256') == digest(final)
                             and provenance.get('input_sha256') == digest(src)):
-                        validate_evidence(provenance['evidence'], tuple(row['size']))
-                        row['output_status'] = 'accepted'
+                        if provenance.get('backend') == 'entity_graph_compiler':
+                            from scene_graph import validate
+                            graph_path=out/'floorplan_symbolic.graph.json'
+                            graph=read(graph_path)
+                            review=provenance.get('review',{})
+                            valid=validate(graph)
+                            bound=(provenance.get('graph_sha256')==digest(graph_path)
+                                   and graph['source']['sha256']==provenance['input_sha256']
+                                   and Path(graph['source']['path']).resolve()==src.resolve()
+                                   and graph['source']['size']==row['size']
+                                   and all(review.get(k)==provenance.get(k) for k in ('input_sha256','output_sha256','graph_sha256')))
+                            if valid['valid'] and not valid['warnings'] and bound and all(review.get('checks',{}).get(k) is True for k in CHECKS):
+                                row['output_status']='accepted'
+                        else:
+                            validate_evidence(provenance['evidence'], tuple(row['size']))
+                            row['output_status'] = 'accepted'
             elif (out/'floorplan_symbolic.candidate.png').exists():
                 row['output_status'] = 'candidate'
         except (OSError, ValueError, KeyError, TypeError) as err:

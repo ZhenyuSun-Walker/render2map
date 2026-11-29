@@ -1,8 +1,8 @@
 # render2map
 
-A standalone Codex skill for converting indoor overhead RGB renders and scans into labeled symbolic floorplans. Install it from this repository; it does not depend on a training repository or a particular dataset directory.
+A standalone Codex skill for converting indoor overhead RGB renders and scans into labeled symbolic PNG floorplans. Install it from this repository; it does not depend on a training repository or a particular dataset directory.
 
-**Status: experimental.** The workflow checks evidence and preserves failing results as candidates. Generative restyling can move walls, openings and furniture; a generated PNG is not automatically an accepted training target. See [validation](docs/VALIDATION.md) for actual results and limitations.
+**Status: experimental.** The source-bound entity workflow extracts walls, openings, spaces and objects, checks their geometry/connectivity, then renders PNG in the original coordinate frame. It supports explicit queries, edits and review. Initial entity extraction remains a visual interpretation; graph consistency does not establish source fidelity. Optional generative restyling can still move entities. See [validation](docs/VALIDATION.md) for actual results and limitations.
 
 ## Install in Codex
 
@@ -28,13 +28,13 @@ Use $render2map to convert the overhead RGB images in this dataset into symbolic
 Cross-check ambiguous room names against available indoor views. Do not add metric annotations. Save results in each scene's floorplan_symbolic directory.
 ```
 
-The generator receives the overhead RGB and a style reference. Indoor RGB/panoramas may be inspected for room-name verification when authorized; they are not geometry references for generation.
+The overhead RGB supplies entity geometry; the style reference supplies graphic appearance. Indoor RGB/panoramas may be inspected for room-name verification when authorized; they do not supply geometry. The image deliverable is PNG only. Internal graph/provenance JSON records editable entities and actual findings; no SVG is produced.
 
 - White background, black walls, fine furniture/fixture outlines, restrained neutral fills.
 - Text is restricted to room names only. No measurements, units, scale bars or dimension lines. No footnotes, captions or corner small print.
 - Room evidence, uncertainties and review results stay in companion JSON.
-- Input dimensions and aspect ratio are preserved. Uniform whole-canvas resampling is recorded; it does not create native detail.
-- Unverified results are saved as `floorplan_symbolic.candidate.png`; reviewed results use `floorplan_symbolic.png`.
+- Entity rendering preserves the source coordinate frame and canvas dimensions with an identity transform; it does not enlarge or recenter content.
+- Entity outputs use `floorplan_symbolic.png`, with `rendered_needs_source_review` until an actual version-bound review passes. A filename is not acceptance. Legacy generative drafts may use `.candidate.png` when requested.
 
 ## Dataset adapters
 
@@ -48,10 +48,12 @@ The generator receives the overhead RGB and a style reference. Indoor RGB/panora
 
 ## Runtime and checks
 
-Use Codex's built-in image-generation tool. The included Python helper validates room evidence, prepares prompts and saves reviewed outputs; it does not call an image API. Python 3.9+ and Pillow 9.1+ are required for the helper. No API key is needed for the built-in tool.
+Python 3.9+ and Pillow 9.1+ are required. Codex inspects the RGB and writes a source-bound graph; `scripts/scene_graph.py` checks, queries, edits, overlays and renders it as PNG. It is not an automatic pretrained vectorizer. No image API or key is required for this workflow. Internal fixture details must be observed and supplied explicitly; the compiler does not invent a standard furniture arrangement.
+
+See [entity workflow](skills/render2map/references/entities.md). The older prompt/finalize helper and built-in image-generation workflow remain available for explicitly requested generative restyling.
 
 ```bash
-python -m unittest discover -s skills/render2map/scripts -p 'test_render2map.py'
+python -m unittest discover -s skills/render2map/scripts -p 'test_*.py'
 ```
 
 Raw dataset images, local paths and private scene records are not distributed in this repository. Validation outputs remain with their source datasets.

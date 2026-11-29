@@ -1,9 +1,25 @@
 ---
 name: render2map
-description: Convert overhead RGB renders or indoor scans into reference-styled symbolic floorplans with evidence-backed room names. Use for single scenes or paired indoor datasets, including FP Stru3D, while preserving scene geometry and saving per-scene outputs.
+description: Convert indoor overhead RGB into labeled symbolic PNG floorplans using source-bound entities, geometry and connectivity checks, and evidence-backed room names. Use for individual scenes or indoor datasets with geometry-preserving review and revision.
 ---
 
 # Render to symbolic floorplan
+
+## Source-bound entities first
+
+When accuracy or robustness matters, use [references/entities.md](references/entities.md)
+and `scripts/scene_graph.py`. Extract walls, openings, spaces and significant
+fixtures/furniture into a source-pixel entity graph, validate their relationships,
+then compile a PNG directly from those coordinates. The internal graph supports
+queries and edits; the image deliverable is PNG only. Do not produce SVG files.
+Keep this graph as an inspected hypothesis, not automatically proven geometry.
+Visually check source correspondence independently and revise specific entities.
+
+Use generative restyling below only when requested. If graph extraction cannot
+be verified, retain uncertainty and report the limitation. Generative restyling
+can move entities despite prompts;
+do not treat image dimensions or a graph-consistency pass as proof of raster
+fidelity. Never silently return to unconstrained generation after a graph failure.
 
 Use the RGB image as the spatial source and `assets/style-reference.png` only
 as a graphic reference: white background, strong black walls, fine gray fixture
@@ -32,8 +48,9 @@ For TDHM3D and RealSee3D real-world/synthetic exports, read
 Use [references/evidence.md](references/evidence.md) for the normalized evidence
 contract across datasets. Never assume FP Stru3D's projection or units elsewhere.
 
-Use the user-designated overhead RGB as the sole visual geometry input to image
-generation. For FP Stru3D this is `rgb_td/rgb_td_mirror.png`. The style reference
+Use the user-designated overhead RGB as the sole visual geometry source for
+entity extraction and optional image generation. For FP Stru3D this is
+`rgb_td/rgb_td_mirror.png`. The style reference
 supplies appearance only. FP Stru3D `camera_plan` is excluded as unreliable;
 do not read or use it. Scale metadata is unnecessary for this workflow. When the user
 allows semantic cross-checking, inspect available indoor RGB views solely to
@@ -62,7 +79,7 @@ a reason, and `dimensions: []` in the companion evidence. The helper rejects
 nonempty dimensions and never reads calibration during audit. Room numbers
 (e.g. Bedroom 1) are names, not measurements. Do not infer scale from furniture.
 
-## Reusable helpers
+## Legacy image-generation helpers
 
 Python 3.9+ and Pillow are required for the helper. Paths are explicit; the helper
 does not make network calls or generate images itself.
@@ -78,7 +95,7 @@ room names. `prepare` validates the evidence and writes a generation prompt and
 job manifest. For other datasets pass `audit --dataset generic --pattern '*/overhead.png'` and adapt
 semantic evidence separately. Never use a scene whitelist embedded in this skill.
 
-## Generate and inspect
+## Optional generative restyling
 
 Use the available built-in image-generation/edit tool with the inspected RGB as
 the edit target and the style image as a secondary reference. Read the prepared
