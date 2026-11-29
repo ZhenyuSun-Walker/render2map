@@ -131,6 +131,15 @@ def boundary_covers(a, b, poly):
     return any(on_segment(a,p,q) and on_segment(b,p,q) for p,q in edges(poly))
 
 
+def blocks_connection(a,b,c,d):
+    if not intersects(a,b,c,d): return False
+    if abs(cross(a,b,c))<EPS and abs(cross(a,b,d))<EPS:
+        length=(b[0]-a[0])**2+(b[1]-a[1])**2
+        ts=[sum((p[i]-a[i])*(b[i]-a[i]) for i in (0,1))/length for p in (c,d)]
+        return min(1,max(ts))-max(0,min(ts))>EPS
+    return not any(math.dist(p,q)<EPS for p in (a,b) for q in (c,d))
+
+
 def validate(graph, verify_source=True):
     errors, warnings = [], []
     def fail(message): errors.append(message)
@@ -219,16 +228,19 @@ def validate(graph, verify_source=True):
             for line in obj.get('detail_lines',[]):
                 if len(line)<2 or not all(point(p,size) for p in line) or not all(segment_inside(a,b,poly) for a,b in zip(line,line[1:])):
                     fail(f"{obj['id']}: fixture detail leaves observed footprint")
+        for s in ss.values():
+            allowed=s.get('label_inside_objects',[])
+            if not isinstance(allowed,list) or any(k not in objects or objects[k]['space_id']!=s['id'] for k in allowed):
+                fail(f"{s['id']}: label interior exception must refer to its own objects")
+            elif allowed and not s.get('label_placement_reason'):
+                fail(f"{s['id']}: label interior exception needs a placement reason")
         for relation in graph.get('open_connections',[]):
             a,b = relation['segment']; sides = relation['spaces']
             if len(sides)!=2 or sides[0]==sides[1] or not all(point(p,size) for p in (a,b)) or math.dist(a,b)<EPS:
                 fail('Invalid open connection'); continue
             for sid in sides:
                 if not boundary_covers(a,b,polygons[sid]): fail('Open connection is not on both space boundaries')
-            if any(intersects(a,b,*wall_points(w,vs)) and not (on_segment(a,*wall_points(w,vs)) and on_segment(b,*wall_points(w,vs)))
-                   and not any(math.dist(p,q)<EPS for p in (a,b) for q in wall_points(w,vs)) for w in walls):
-                fail('Open connection crosses a wall')
-            if any(on_segment(a,*wall_points(w,vs)) and on_segment(b,*wall_points(w,vs)) for w in walls):
+            if any(blocks_connection(a,b,*wall_points(w,vs)) for w in walls):
                 fail('Open connection is blocked by a wall; declare a wall opening')
             if not evidence(relation): fail('Open connection lacks evidence')
         if graph.get('unresolved'): warnings.append('Scene has unresolved evidence')
@@ -320,6 +332,52 @@ def overlay(graph, output):
     return {'output':str(output),'purpose':'source correspondence review overlay; not a floorplan deliverable'}
 
 
+def label_issue(graph, s, face):
+    x,y=s['label_xy'];name=s['name'];box=face.getbbox(name)
+    poly=[index(graph['vertices'])[k]['xy'] for k in s['boundary']]
+    tw,th=box[2]-box[0],box[3]-box[1]
+    text_rect=[[x-tw/2,y-th/2],[x+tw/2,y-th/2],[x+tw/2,y+th/2],[x-tw/2,y+th/2]]
+    if not all(segment_inside(a,b,poly) for a,b in edges(text_rect)):
+        return (f"{s['id']}: label does not fit its space; edit label position or canvas-relative typography")
+    for obj in graph['objects']:
+        op=obj['outline']
+        lines=edges(op)+[(a,b) for line in obj.get('detail_lines',[]) for a,b in zip(line,line[1:])]
+        overlap=(any(contains(p,op) for p in text_rect) or any(contains(p,text_rect) for p in op)
+                 or any(intersects(a,b,c,d) for a,b in edges(text_rect) for c,d in edges(op)))
+        if overlap and obj['id'] not in s.get('label_inside_objects',[]):
+            return (f"{s['id']}: label overlaps {obj['id']} footprint; move the label, never the object")
+        if any(contains(a,text_rect) or contains(b,text_rect) or any(intersects(a,b,c,d) for c,d in edges(text_rect)) for a,b in lines):
+            return (f"{s['id']}: label obscures {obj['id']} outline/detail; edit label position, never move the object")
+    for kind,coords,fill,stroke,width in _paint(graph):
+        if kind=='line' and stroke=='#111111':
+            a,b=coords
+            if contains(a,text_rect) or contains(b,text_rect) or any(intersects(a,b,c,d) for c,d in edges(text_rect)):
+                return (f"{s['id']}: label obscures a wall")
+    return None
+
+
+def layout_labels(graph, font=None, label_font_px=None):
+    """Find free label positions within owning spaces; never edit geometry."""
+    require_valid(graph)
+    result=deepcopy(graph);w,h=graph['source']['size']
+    size=label_font_px or max(10,round(min(w,h)*.018))
+    if type(size) is not int or not 1<=size<=min(w,h):raise ValueError('Invalid label font size')
+    face=ImageFont.truetype(font or 'DejaVuSans.ttf',size);vs=index(result['vertices'])
+    for s in result['spaces']:
+        if label_issue(result,s,face) is None:continue
+        preferred=s['label_xy'];poly=[vs[k]['xy'] for k in s['boundary']];step=max(1,size//2)
+        candidates=[[x,y] for x in range(math.ceil(min(p[0] for p in poly)),math.floor(max(p[0] for p in poly))+1,step)
+                    for y in range(math.ceil(min(p[1] for p in poly)),math.floor(max(p[1] for p in poly))+1,step)
+                    if contains([x,y],poly)]
+        candidates.sort(key=lambda p:(math.dist(p,preferred),p[1],p[0]))
+        for xy in candidates:
+            s['label_xy']=xy
+            if label_issue(result,s,face) is None:break
+        else:raise ValueError(f"{s['id']}: no free label position at font {size}; inspect typography/uncertain footprints")
+    require_valid(result)
+    return result
+
+
 def render(graph, output_dir, font=None, label_font_px=None):
     report=require_valid(graph)
     out=Path(output_dir);out.mkdir(parents=True,exist_ok=True)
@@ -340,18 +398,9 @@ def render(graph, output_dir, font=None, label_font_px=None):
     except OSError:
         raise ValueError('A TrueType font is required; pass --font for your label language')
     for s in graph['spaces']:
-        x,y=s['label_xy'];name=s['name'];box=draw.textbbox((0,0),name,font=face)
-        # No automatic font shrinking/repositioning: report a label fit issue instead.
-        poly=[index(graph['vertices'])[k]['xy'] for k in s['boundary']]
-        tw,th=box[2]-box[0],box[3]-box[1]
-        text_rect=[[x-tw/2,y-th/2],[x+tw/2,y-th/2],[x+tw/2,y+th/2],[x-tw/2,y+th/2]]
-        if not all(segment_inside(a,b,poly) for a,b in edges(text_rect)):
-            raise ValueError(f"{s['id']}: label does not fit its space; edit label position or canvas-relative typography")
-        for obj in graph['objects']:
-            op=obj['outline']
-            lines=edges(op)+[(a,b) for line in obj.get('detail_lines',[]) for a,b in zip(line,line[1:])]
-            if any(contains(a,text_rect) or contains(b,text_rect) or any(intersects(a,b,c,d) for c,d in edges(text_rect)) for a,b in lines):
-                raise ValueError(f"{s['id']}: label obscures {obj['id']} outline/detail; edit label position, never move the object")
+        x,y=s['label_xy'];name=s['name']
+        issue=label_issue(graph,s,face)
+        if issue: raise ValueError(issue)
         draw.text((x,y),name,fill='black',font=face,anchor='mm')
     im.save(targets[0]);save(targets[1],graph)
     record={'schema_version':2,'status':'rendered_needs_source_review','backend':'entity_graph_compiler',
@@ -381,7 +430,7 @@ def apply_review(output_dir, review_path):
 
 def edit(graph, patch):
     result=deepcopy(graph)
-    allowed={'vertices':{'xy'},'spaces':{'name','label_xy','basis','evidence','sources'},'objects':{'outline','space_id','kind','detail_lines','basis','evidence','sources'},'openings':{'span','connects','basis','evidence','sources'}}
+    allowed={'vertices':{'xy'},'spaces':{'name','label_xy','label_inside_objects','label_placement_reason','basis','evidence','sources'},'objects':{'outline','space_id','kind','detail_lines','basis','evidence','sources'},'openings':{'span','connects','basis','evidence','sources'}}
     for change in patch:
         group,ident,field=change['group'],change['id'],change['field']
         if group not in allowed or field not in allowed[group]: raise ValueError('Unsupported edit')
@@ -392,13 +441,14 @@ def edit(graph, patch):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='command',required=True)
-    for cmd in ('validate','render','overlay','query','compare','edit'):
+    for cmd in ('validate','render','overlay','query','compare','edit','layout-labels'):
         q=sub.add_parser(cmd);q.add_argument('--graph',required=True)
         if cmd=='render':q.add_argument('--output-dir',required=True);q.add_argument('--font');q.add_argument('--label-font-px',type=int)
         if cmd=='overlay':q.add_argument('--out',required=True)
         if cmd=='query':q.add_argument('--start',required=True);q.add_argument('--end',required=True)
         if cmd=='compare':q.add_argument('--proposal',required=True)
         if cmd=='edit':q.add_argument('--patch',required=True);q.add_argument('--out',required=True)
+        if cmd=='layout-labels':q.add_argument('--out',required=True);q.add_argument('--font');q.add_argument('--label-font-px',type=int)
     q=sub.add_parser('review');q.add_argument('--output-dir',required=True);q.add_argument('--review',required=True)
     args=p.parse_args()
     try:
@@ -415,6 +465,9 @@ def main():
                     'warnings':report['warnings'],'scope':'Graph-derived reachability; not independent source verification'}
         elif args.command=='compare':
             require_valid(graph);proposal=load(args.proposal);require_valid(proposal);result=compare(graph,proposal)
+        elif args.command=='layout-labels':
+            if Path(args.out).exists():raise FileExistsError(args.out)
+            result=layout_labels(graph,args.font,args.label_font_px);save(args.out,result)
         else:
             if Path(args.out).exists():raise FileExistsError(args.out)
             result=edit(graph,load(args.patch));save(args.out,result)

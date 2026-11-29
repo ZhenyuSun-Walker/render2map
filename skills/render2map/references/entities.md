@@ -50,6 +50,11 @@ This abbreviated envelope is not a complete renderable graph. Supply entities:
 - Wall: `id`, `vertices: [start_id,end_id]`, `thickness` in source pixels.
 - Space: `id`, `kind: room|zone`, `name`, `boundary` as ordered vertex ids,
   `label_xy`. A room boundary needs wall support. A zone can have open edges.
+  Labels avoid object footprints by default. If an observed fixture occupies an
+  entire small space, an explicit `label_inside_objects: [object_id]` plus
+  `label_placement_reason` may permit its empty interior. The exception must
+  reference an object in that space and cannot obscure its outline/detail lines.
+  Prefer free floor space; never move an object to create label room.
 - Opening: `id`, `kind: door|passage|window`, `wall_id`, `span: [t0,t1]`
   with `0 <= t0 < t1 <= 1`, `connects: [space_id,space_id]`. `exterior`
   is allowed. The interval must lie on both declared space boundaries. Windows
@@ -75,6 +80,7 @@ irrelevant; metric annotations are always disabled.
 python scripts/scene_graph.py validate --graph /work/scene.graph.json
 python scripts/scene_graph.py render --graph /work/scene.graph.json --output-dir /work/iteration-1
 python scripts/scene_graph.py overlay --graph /work/scene.graph.json --out /work/source-overlay.png
+python scripts/scene_graph.py layout-labels --graph /work/scene.graph.json --out /work/label-layout.graph.json
 python scripts/scene_graph.py query --graph /work/scene.graph.json --start entry --end bedroom
 python scripts/scene_graph.py compare --graph /work/scene.graph.json --proposal /work/revised.graph.json
 python scripts/scene_graph.py edit --graph /work/scene.graph.json --patch /work/patch.json --out /work/revised.graph.json
@@ -88,6 +94,10 @@ as text. No captions, dimensions or unsupported door swings are introduced.
 Pass `--font` for a TrueType font appropriate to the label language.
 Use `--label-font-px` to choose a readable source-pixel font size for compact
 plans without enlarging the plan. Typography is recorded in provenance.
+`layout-labels` searches free positions inside each owning space using the same
+collision rules as rendering. It only changes label_xy, never walls, openings,
+objects, categories or the canvas. Review its diff and output; failure means
+there is no tested fit at that font size, not permission to move an entity.
 The overlay colors wall/junction evidence red, object outlines blue,
 door/passage intervals green, windows cyan and open-zone links yellow. It is a
 debug image, not the symbolic floorplan. Query results expose provisional status;

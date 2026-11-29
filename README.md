@@ -2,7 +2,7 @@
 
 A standalone Codex skill for converting indoor overhead RGB renders and scans into labeled symbolic PNG floorplans. Install it from this repository; it does not depend on a training repository or a particular dataset directory.
 
-**Status: experimental.** The source-bound entity workflow extracts walls, openings, spaces and objects, checks their geometry/connectivity, then renders PNG in the original coordinate frame. It supports explicit queries, edits and review. Initial entity extraction remains a visual interpretation; graph consistency does not establish source fidelity. Optional generative restyling can still move entities. See [validation](docs/VALIDATION.md) for actual results and limitations.
+**Status: experimental.** The source-bound entity workflow extracts walls, openings, spaces and objects, checks their geometry/connectivity, then renders PNG in the original coordinate frame. It supports explicit queries, edits and review. Initial entity extraction remains a visual interpretation; graph consistency does not establish source fidelity. Optional generative restyling can still move entities. See [entity validation](docs/ENTITY_VALIDATION.md) and the [historical generative pilot](docs/VALIDATION.md) for actual results and limitations.
 
 ## Install in Codex
 

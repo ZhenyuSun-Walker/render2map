@@ -88,16 +88,34 @@ class GraphTests(unittest.TestCase):
         poly=[[0,0],[10,0],[10,10],[7,10],[7,3],[3,3],[3,10],[0,10]]
         self.assertTrue(sg.contains([1,8],poly));self.assertTrue(sg.contains([9,8],poly))
         self.assertFalse(sg.segment_inside([1,8],[9,8],poly))
+    def test_partial_collinear_wall_blocks_open_connection(self):
+        self.assertTrue(sg.blocks_connection([100,20],[100,140],[100,20],[100,60]))
+        self.assertFalse(sg.blocks_connection([100,60],[100,140],[100,20],[100,60]))
+        self.assertTrue(sg.blocks_connection([50,80],[150,80],[100,20],[100,140]))
     def test_detail_cannot_escape_fixture(self):
         self.g['objects'][0]['detail_lines']=[[[32,32],[70,70]]];self.invalid(self.g,'detail leaves')
     def test_label_cannot_obscure_object_line(self):
         self.g['spaces'][0]['label_xy']=[45,42]
-        with self.assertRaisesRegex(ValueError,'obscures'):sg.render(self.g,self.root/'out')
+        with self.assertRaisesRegex(ValueError,'overlaps|obscures'):sg.render(self.g,self.root/'out')
         self.assertFalse((self.root/'out/floorplan_symbolic.png').exists())
-    def test_label_may_use_empty_interior_of_outline(self):
+    def test_label_needs_explicit_permission_for_empty_object_interior(self):
         self.g['objects'][0]['outline']=[[22,22],[98,22],[98,138],[22,138]]
+        with self.assertRaisesRegex(ValueError,'overlaps'):sg.render(self.g,self.root/'rejected')
+        self.g['spaces'][0].update(label_inside_objects=['sink'],label_placement_reason='Test full-room outline leaves no other label area')
         sg.render(self.g,self.root/'out')
         self.assertTrue((self.root/'out/floorplan_symbolic.png').exists())
+    def test_label_exception_does_not_allow_covering_object_strokes(self):
+        self.g['spaces'][0].update(label_xy=[45,42],label_inside_objects=['sink'],label_placement_reason='Test exception')
+        with self.assertRaisesRegex(ValueError,'obscures'):sg.render(self.g,self.root/'out')
+    def test_label_exception_cannot_name_another_spaces_object(self):
+        self.g['spaces'][1].update(label_inside_objects=['sink'],label_placement_reason='Wrong owner')
+        self.invalid(self.g,'own objects')
+    def test_label_layout_changes_only_label_positions(self):
+        self.g['spaces'][0]['label_xy']=[45,42]
+        fixed=sg.layout_labels(self.g)
+        changes=sg.compare(self.g,fixed)['changes']
+        self.assertTrue(changes);self.assertTrue(all(c.get('field')=='label_xy' for c in changes))
+        sg.render(fixed,self.root/'out')
     def test_review_is_bound_to_actual_versions(self):
         rec=sg.render(self.g,self.root/'out')
         review={k:rec[k] for k in ['input_sha256','graph_sha256','output_sha256']}

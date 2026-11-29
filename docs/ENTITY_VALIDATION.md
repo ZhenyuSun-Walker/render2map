@@ -1,0 +1,80 @@
+# Entity workflow validation
+
+The entity workflow addresses two demonstrated failure mechanisms in the older
+generative workflow: drawing a different occupied footprint and relocating
+fixtures. Codex now inspects the designated overhead, records source-pixel
+entities and relationships, validates their consistency, and compiles PNG with
+an identity coordinate transform. It is a visual extraction workflow, not a
+trained automatic floorplan parser.
+
+## What the checks establish
+
+The test suite covers source identity, coordinate bounds, closed/simple room
+polygons, explicit shared wall junctions, room/fixture ownership, concave-space
+containment, opening-to-wall/space association, overlapping openings, and the
+difference between windows and traversable links. It also exercises transactional
+edits, entity-change reports, actual PNG pixels at fixed coordinates, repeatable
+rendering, version-bound source review and re-audit after graph changes. The
+existing metric-policy, image-helper and direct-feedback tests remain included.
+
+No validator establishes that the initial trace matches every wall and fixture
+in the RGB. Per-source overlays and independent visual comparisons are required.
+Room names are visually inferred unless original annotations support them.
+
+## Observed iteration
+
+An independent FP Stru3D forward test exposed an over-strict label collision
+rule: a label in a fixture outline's empty interior was rejected. The rule was
+changed to check actually drawn strokes. The same test identified missing
+uncertainty in reachability output and missing opening intervals in the overlay;
+both were added. Explicit font sizing now supports compact plans without
+enlarging their geometry. Failure logs and tested implementation hashes were
+retained locally. Re-rendering the fixed-version FP graph produced identical
+PNG bytes after the query/overlay changes.
+
+A RealSee probe then showed that unrestricted label placement inside an empty
+object outline could put a bedroom label inside a bed footprint. The default now
+avoids all object footprints. A documented, explicit exception for a fixture
+occupying an entire small space still cannot obscure actual strokes. The
+label-layout operation searches only within the owning space and its entity
+obstacles; regression tests verify that it changes label coordinates alone.
+Audit also found that partial collinear wall overlap could be missed for an open
+connection; that overlap is now rejected and covered by a regression test.
+
+Source comparison also caught an oversized initial toilet outline in a TDHM3D
+trace. Enlarged RGB inspection corrected the object coordinates; source evidence,
+the earlier version, and the entity diff were retained. Source extraction and
+rendering were reviewed separately rather than treating a valid graph as truth.
+
+For the FP regression, the older image's dark-mark bounds were
+`[254,31,643,832]` on an 896-square canvas. The entity PNG's were
+`[272,109,623,789]`, consistent with inspected source silhouette anchors around
+`x274..620, y111..786`, allowing for wall stroke width. This is a drawing-bound
+regression observation, not a dataset-wide geometry accuracy metric.
+
+## Current local regression scope
+
+44 unit/integration tests passed, including the original 13 tests. Four actual
+scene trials cover FP Stru3D, TDHM3D, RealSee real-world and RealSee synthetic.
+Each graph validates and each PNG uses its exact source canvas dimensions. Each
+source/result comparison was inspected. No trial was promoted as a full source
+fidelity pass: unresolved openings/geometry remain, and the synthetic trial
+includes an unresolved room function. The real-world scan has no confidently
+identified doorway intervals; rendering it does not establish connectivity.
+
+These are targeted regression trials and inspected hypotheses, not a random
+sample or a ground-truth accuracy benchmark. Local output placement follows the
+user's scene folder convention while provenance retains pending source review.
+
+## Limits
+
+No new output is automatically accepted by its filename, graph validation,
+successful rendering or user approval of another version. Uncertain openings,
+projected side faces, scan gaps and omitted small furnishings remain recorded.
+The compiler draws provided footprints and observed detail lines; generic
+polygons without such details can be visually sparse. It does not silently
+invent an attractive room template to fill missing observations.
+
+Private RGB, scene graphs, local paths and comparison images are kept with local
+validation artifacts. The historical [generative pilot](VALIDATION.md) records
+the previous workflow; it is not a current-state user-review ledger.
