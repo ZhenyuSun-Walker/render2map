@@ -48,7 +48,7 @@ The overhead RGB supplies entity geometry; the style reference supplies graphic 
 
 ## Runtime and checks
 
-Python 3.9+ and Pillow 9.1+ are required. Codex inspects the RGB and writes a source-bound graph; `scripts/scene_graph.py` checks, queries, edits, overlays and renders it as PNG. It is not an automatic pretrained vectorizer. No image API or key is required for this workflow. Internal fixture details must be observed and supplied explicitly; the compiler does not invent a standard furniture arrangement.
+Python 3.9+ and Pillow 9.1+ are required. Codex inspects the RGB and writes a source-bound graph; `scripts/scene_graph.py` checks, queries, edits, overlays and renders it as PNG. It is not an automatic pretrained vectorizer. No image API or key is required for this workflow. Optional category symbols require observed class, orientation/count evidence and an internal frame; all strokes stay within the original footprint. Uncertain objects keep neutral outlines. Part-of relationships keep sinks/hobs inside their observed counter and control drawing order; the compiler does not invent a standard furniture arrangement.
 
 See [entity workflow](skills/render2map/references/entities.md). The older prompt/finalize helper and built-in image-generation workflow remain available for explicitly requested generative restyling.
 

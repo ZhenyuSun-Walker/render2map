@@ -54,7 +54,7 @@ regression observation, not a dataset-wide geometry accuracy metric.
 
 ## Current local regression scope
 
-44 unit/integration tests passed, including the original 13 tests. Four actual
+53 unit/integration tests passed, including the original 13 tests. Four actual
 scene trials cover FP Stru3D, TDHM3D, RealSee real-world and RealSee synthetic.
 Each graph validates and each PNG uses its exact source canvas dimensions. Each
 source/result comparison was inspected. No trial was promoted as a full source
@@ -68,11 +68,29 @@ user's scene folder convention while provenance retains pending source review.
 
 ## Limits
 
+The second source audit corrected a synthetic compartment envelope that extended
+past its observed right/bottom walls and removed an unsupported appliance
+interpretation of a white door-leaf-like patch. An existing internal-wall warning
+would now expose the old envelope. A left threshold was traced from its jambs;
+room function remains unknown. Source crops and authorized indoor semantics also
+identified dining-furniture/terrace-planter edges misinterpreted as structural
+walls. Those duplicate wall interpretations were removed without inventing
+replacement geometry. These are specific reviewed corrections, not an automated
+classifier accuracy claim.
+
+Optional bed, basin and fixture glyphs were then added inside inspected frames.
+Bed head directions and basin counts were recorded from the overhead. Sink/hob
+part-of relations constrain them to the kitchen counter. Tests cover invalid
+categories, unknown head orientation, stroke containment, part cycles and
+parent-first/wall-last drawing order. Label layout is rechecked against the new
+internal strokes. Counts, footprints, source dimensions and changes are retained
+in companion records.
+
 No new output is automatically accepted by its filename, graph validation,
 successful rendering or user approval of another version. Uncertain openings,
 projected side faces, scan gaps and omitted small furnishings remain recorded.
-The compiler draws provided footprints and observed detail lines; generic
-polygons without such details can be visually sparse. It does not silently
+The compiler draws provided footprints, observed detail lines and explicitly
+evidenced category glyphs; unresolved generic polygons can be visually sparse. It does not silently
 invent an attractive room template to fill missing observations.
 
 Private RGB, scene graphs, local paths and comparison images are kept with local

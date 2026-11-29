@@ -48,6 +48,9 @@ Schema version 2 uses these fields:
 This abbreviated envelope is not a complete renderable graph. Supply entities:
 
 - Wall: `id`, `vertices: [start_id,end_id]`, `thickness` in source pixels.
+  A wall inside a space triggers an envelope-review warning. An observed partial
+  partition can explicitly name `internal_to: [space_id]` with
+  `internal_evidence`; do not use this to silence a misdrawn room envelope.
 - Space: `id`, `kind: room|zone`, `name`, `boundary` as ordered vertex ids,
   `label_xy`. A room boundary needs wall support. A zone can have open edges.
   Labels avoid object footprints by default. If an observed fixture occupies an
@@ -64,6 +67,10 @@ This abbreviated envelope is not a complete renderable graph. Supply entities:
   Optional `detail_lines` contains source-pixel polylines for observed internal
   features (e.g. bed pillows, sink bowl). Every segment must stay inside the
   object's footprint. Do not fabricate decorative or fixture details.
+  Optional `parent_id` declares an observed part-of relation, e.g. a sink or hob
+  inside its kitchen counter. The part must remain within the parent, in the same
+  space; cycles are rejected. Containers draw before their parts, and walls draw
+  above both. Missing/ambiguous relations must remain unasserted.
 - Open connection: `spaces: [id,id]`, `segment: [[x,y],[x,y]]` on their
   shared virtual boundary, with no blocking wall. Use this for open-plan zones.
 
@@ -103,9 +110,36 @@ door/passage intervals green, windows cyan and open-zone links yellow. It is a
 debug image, not the symbolic floorplan. Query results expose provisional status;
 even an internally certain path is only a consequence of the supplied graph.
 
-The compiler renders observed object outlines, not an automatic detailed symbol
-library. Observed detail_lines can make their categories readable without moving
-them. This avoids inventing fixture details; record that visual limitation.
+Observed detail_lines can make categories readable without moving footprints.
+Optional `glyph` gives a conventional bed/sink/toilet/bathtub/shower/sofa/chair/
+cooktop symbol inside an inspected four-corner `frame` in source pixels. It needs
+`name`, `basis` (verified visual/user/annotation), `sources`, and `evidence`.
+Directional glyphs require `head_edge: 0..3` and `orientation_evidence`; the frame
+is cyclically ordered, with that edge at the observed head/back. Unknown object
+identity or orientation must stay a neutral outline, not a plausible symbol.
+
+An optional bed `pillow_count: 0..2`, required sink `basin_count: 1..2`, optional
+shower `drain_uv`, and optional cooktop `burner_centers_uv` must reflect observed
+counts/positions. UV values describe only the glyph's internal frame and are
+never physical units or image text. No boilerplate four-burner stove, two-basin
+sink, bathtub or extra furniture may be introduced from the room type. Glyphs
+add internal notation, never new entities. Validation confines every stroke to
+the existing footprint, and label layout uses these strokes as obstacles.
+
+## Perception and relationship audit
+
+For each ambiguous object, inspect a bounded raw crop before choosing its kind.
+List the positive cues (bowl/drum/burners, bed cover/pillows, frame/hinge/jambs)
+and alternatives in its evidence. A plain white patch establishes neither an
+appliance nor plumbing; compare it with door leaves, vertical faces and scan
+holes. Preserve a neutral/omitted interpretation if distinguishing cues are
+absent. Authorized panoramas can verify identity, never projected placement.
+Long straight edges also belong to counters, cabinets and planters. Before
+classifying them as structural walls, check their owning entity and available
+semantic evidence for height/role. A furniture edge plus the same wall is a
+possible double interpretation, not two independent observations.
+For each space, inspect whether a traced wall lies inside its envelope rather
+than on its boundary. Do not use `kind: zone` to bypass that contradiction.
 
 Inspect source/result side-by-side at the same pixel coordinates and overlay
 the graph on the RGB for extraction review. Check the occupied bounds, wall

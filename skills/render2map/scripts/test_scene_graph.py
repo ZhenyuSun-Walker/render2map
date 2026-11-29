@@ -56,6 +56,13 @@ class GraphTests(unittest.TestCase):
         ev={k:self.g['walls'][0][k] for k in ['basis','sources','evidence']}
         self.g['vertices'] += [{'id':'x','xy':[70,50]},{'id':'y','xy':[130,50]}]
         self.g['walls'].append({'id':'cross','vertices':['x','y'],'thickness':4,**ev});self.invalid(self.g,'junction')
+    def test_wall_inside_zone_triggers_source_envelope_review(self):
+        self.g['vertices'] += [{'id':'x','xy':[40,60]},{'id':'y','xy':[75,60]}]
+        w={'id':'partial','vertices':['x','y'],'thickness':4,**{k:self.g['walls'][0][k] for k in ['basis','sources','evidence']}}
+        self.g['walls'].append(w)
+        report=sg.validate(self.g);self.assertTrue(report['valid']);self.assertTrue(any('wall inside left' in s for s in report['warnings']))
+        w.update(internal_to=['left'],internal_evidence='Source shows short partial partition within the room')
+        self.assertFalse(any('wall inside left' in s for s in sg.validate(self.g)['warnings']))
     def test_overlapping_openings_rejected(self):
         extra=copy.deepcopy(self.g['openings'][0]);extra['id']='door2';self.g['openings'].append(extra);self.invalid(self.g,'overlapping openings')
     def test_dimension_annotations_disabled(self):

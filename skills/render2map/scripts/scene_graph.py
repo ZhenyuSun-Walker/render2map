@@ -180,6 +180,13 @@ def validate(graph, verify_source=True):
             if len(w['vertices']) != 2 or math.dist(a,b) < EPS: fail(f"{w['id']}: zero-length wall")
             t = w.get('thickness')
             if not isinstance(t,(int,float)) or isinstance(t,bool) or not math.isfinite(t) or t <= 0: fail(f"{w['id']}: invalid thickness")
+            internal=w.get('internal_to',[])
+            if not isinstance(internal,list) or any(s not in ss for s in internal):fail(f"{w['id']}: unknown internal-wall space")
+            if internal and not w.get('internal_evidence'):fail(f"{w['id']}: internal partition needs source evidence")
+            for sid,poly in polygons.items():
+                points=[[a[i]+u*(b[i]-a[i]) for i in (0,1)] for u in (.25,.5,.75)]
+                inside=any(contains(p,poly) and not any(on_segment(p,c,d) for c,d in edges(poly)) for p in points)
+                if inside and sid not in internal:warnings.append(f"{w['id']}: wall inside {sid}; inspect space envelope or declare observed partial partition")
         walls = list(ws.values())
         for i,w in enumerate(walls):
             a,b = wall_points(w,vs)
@@ -228,6 +235,22 @@ def validate(graph, verify_source=True):
             for line in obj.get('detail_lines',[]):
                 if len(line)<2 or not all(point(p,size) for p in line) or not all(segment_inside(a,b,poly) for a,b in zip(line,line[1:])):
                     fail(f"{obj['id']}: fixture detail leaves observed footprint")
+            from symbols import lines_for
+            strokes=lines_for(obj)
+            if obj.get('glyph'):
+                frame=obj['glyph'].get('frame',[])
+                if not all(point(p,size) for p in frame) or not all(segment_inside(a,b,poly) for a,b in edges(frame)):
+                    fail(f"{obj['id']}: glyph frame leaves observed footprint")
+            for line in strokes:
+                if not all(segment_inside(a,b,poly) for a,b in zip(line,line[1:])):fail(f"{obj['id']}: glyph strokes leave observed footprint")
+            if obj.get('parent_id') is not None:
+                parent=objects[obj['parent_id']]
+                if parent['id']==obj['id'] or parent['space_id']!=sid or not all(segment_inside(a,b,parent['outline']) for a,b in edges(poly)):
+                    fail(f"{obj['id']}: invalid part-of relationship")
+                seen={obj['id']};current=parent
+                while current:
+                    if current['id'] in seen:fail(f"{obj['id']}: cyclic part-of relationship");break
+                    seen.add(current['id']);current=objects.get(current.get('parent_id'))
         for s in ss.values():
             allowed=s.get('label_inside_objects',[])
             if not isinstance(allowed,list) or any(k not in objects or objects[k]['space_id']!=s['id'] for k in allowed):
@@ -299,6 +322,18 @@ def _paint(graph):
     vs=index(graph['vertices']);ws=index(graph['walls'])
     for s in graph['spaces']:
         yield 'polygon',[vs[k]['xy'] for k in s['boundary']], '#efebe5',None,0
+    objects=index(graph['objects'])
+    def depth(o):
+        n=0
+        while o.get('parent_id'):
+            o=objects[o['parent_id']];n+=1
+        return n
+    # Containers first, parts next; architectural walls stay visible above both.
+    for o in sorted(graph['objects'],key=depth):
+        yield 'polygon',o['outline'],'#faf9f6','#777777',1
+        for line in o.get('detail_lines',[]):yield 'line',line,None,'#888888',1
+        from symbols import lines_for
+        for line in lines_for(o):yield 'line',line,None,'#777777',1
     # Subtract each opening along its supporting wall; preserve every remaining segment.
     for w in graph['walls']:
         intervals=sorted(o['span'] for o in graph['openings'] if o['wall_id']==w['id'])
@@ -309,9 +344,6 @@ def _paint(graph):
             cursor=hi
     for o in graph['openings']:
         if o['kind']=='window': yield 'line',span_points(o,ws[o['wall_id']],vs),None,'#888888',1
-    for o in graph['objects']:
-        yield 'polygon',o['outline'],'#faf9f6','#777777',1
-        for line in o.get('detail_lines',[]):yield 'line',line,None,'#888888',1
 
 
 def overlay(graph, output):
@@ -341,7 +373,8 @@ def label_issue(graph, s, face):
         return (f"{s['id']}: label does not fit its space; edit label position or canvas-relative typography")
     for obj in graph['objects']:
         op=obj['outline']
-        lines=edges(op)+[(a,b) for line in obj.get('detail_lines',[]) for a,b in zip(line,line[1:])]
+        from symbols import lines_for
+        lines=edges(op)+[(a,b) for line in obj.get('detail_lines',[])+lines_for(obj) for a,b in zip(line,line[1:])]
         overlap=(any(contains(p,op) for p in text_rect) or any(contains(p,text_rect) for p in op)
                  or any(intersects(a,b,c,d) for a,b in edges(text_rect) for c,d in edges(op)))
         if overlap and obj['id'] not in s.get('label_inside_objects',[]):
@@ -430,7 +463,7 @@ def apply_review(output_dir, review_path):
 
 def edit(graph, patch):
     result=deepcopy(graph)
-    allowed={'vertices':{'xy'},'spaces':{'name','label_xy','label_inside_objects','label_placement_reason','basis','evidence','sources'},'objects':{'outline','space_id','kind','detail_lines','basis','evidence','sources'},'openings':{'span','connects','basis','evidence','sources'}}
+    allowed={'vertices':{'xy'},'walls':{'thickness','internal_to','internal_evidence','basis','sources','evidence'},'spaces':{'name','label_xy','label_inside_objects','label_placement_reason','basis','evidence','sources'},'objects':{'outline','space_id','kind','detail_lines','glyph','parent_id','basis','evidence','sources'},'openings':{'span','connects','basis','evidence','sources'}}
     for change in patch:
         group,ident,field=change['group'],change['id'],change['field']
         if group not in allowed or field not in allowed[group]: raise ValueError('Unsupported edit')
