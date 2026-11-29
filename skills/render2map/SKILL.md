@@ -57,6 +57,10 @@ allows semantic cross-checking, inspect available indoor RGB views solely to
 verify room names; record those sources and do not pass them as generation
 references or transfer their perspective/geometry into the output. Respect any
 user restriction to overhead-only identification. Do not substitute old plans.
+Inventory common image extensions (`.png`, `.jpg`, `.jpeg`, `.webp`) before
+concluding that indoor evidence is unavailable. A zero PNG count does not mean
+zero views. Check visible jambs and thresholds in raw overhead crops before
+marking openings unresolved; a rendered graph gap alone is not evidence.
 
 Room names require evidence. Use explicit user labels when supplied; otherwise
 identify rooms visually from the designated overhead image, cross-checking
@@ -68,11 +72,13 @@ must not become duplicate toilets or chairs, and a wet room is not permission to
 add a standard bathtub/vanity set. Authorized indoor cross-checks can confirm
 categories/counts; the overhead RGB remains the authority for their placement.
 Label open zones independently when supported, without adding partitions.
-Use readable room names (e.g. Bedroom, Kitchen, Dining, Shower, Living room,
-Balcony); use the user's language when specified. Keep ambiguous regions in the
-review record, state the uncertainty, and never call inferred labels
-ground truth. If exact names are required but evidence is insufficient, generate
-only a clearly marked candidate and report the unresolved names.
+Use readable, evidence-backed room names (e.g. Bedroom, Kitchen, Dining, Shower,
+Living room, Balcony); use the user's language when specified. For an area with
+an unconfirmed function, retain its geometry but use `name: null` with a
+`label_omission_reason` and draw no label. Do not print Room, Unknown or a guessed
+function as a substitute. Name omission is allowed and is not itself a failed
+room-label check. Review its walls/openings independently. Keep uncertainty in
+companion data and never call inferred labels ground truth.
 
 Metric annotations are disabled for all datasets. Use `metrics.status: disabled`,
 a reason, and `dimensions: []` in the companion evidence. The helper rejects
@@ -143,8 +149,8 @@ checks with unresolved items. Keep Codex review separate from user review and
 leave user review pending until an actual response arrives. Never count readable
 labels, successful generation, or a saved image as a full fidelity pass. Inspect
 ceiling lights and scan streaks carefully: neither establishes a table, bathtub,
-wall or opening. A neutral Room N placeholder is unresolved, not an accurate
-functional room name. Report semantic, geometry and style checks separately.
+wall or opening. Unknown functions are left unlabeled, with geometry preserved.
+Report semantic, geometry and style checks separately.
 
 For direct user feedback, use [references/review.md](references/review.md) and
 `scripts/review_server.py`. Provide one-click approval/rejection with durable

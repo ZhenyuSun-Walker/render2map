@@ -32,6 +32,7 @@ The overhead RGB supplies entity geometry; the style reference supplies graphic 
 
 - White background, black walls, fine furniture/fixture outlines, restrained neutral fills.
 - Text is restricted to room names only. No measurements, units, scale bars or dimension lines. No footnotes, captions or corner small print.
+- Unconfirmed small areas retain their geometry and stay unlabeled. Explicit `name: null` records the omission; no Room/Unknown placeholder is drawn. Name omission does not waive geometric or connectivity checks.
 - Room evidence, uncertainties and review results stay in companion JSON.
 - Entity rendering preserves the source coordinate frame and canvas dimensions with an identity transform; it does not enlarge or recenter content.
 - Entity outputs use `floorplan_symbolic.png`, with `rendered_needs_source_review` until an actual version-bound review passes. A filename is not acceptance. Legacy generative drafts may use `.candidate.png` when requested.

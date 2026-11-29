@@ -53,6 +53,11 @@ This abbreviated envelope is not a complete renderable graph. Supply entities:
   `internal_evidence`; do not use this to silence a misdrawn room envelope.
 - Space: `id`, `kind: room|zone`, `name`, `boundary` as ordered vertex ids,
   `label_xy`. A room boundary needs wall support. A zone can have open edges.
+  If function is unknown, explicitly use `name: null` with a nonempty
+  `label_omission_reason`; `label_xy` may be omitted. Keep its boundary, id,
+  objects and connections. It renders as an unlabeled area, never Room/Unknown.
+  This intentional omission does not itself fail the room-label review; geometry
+  uncertainty remains independent and cannot be cleared by omitting a name.
   Labels avoid object footprints by default. If an observed fixture occupies an
   entire small space, an explicit `label_inside_objects: [object_id]` plus
   `label_placement_reason` may permit its empty interior. The exception must

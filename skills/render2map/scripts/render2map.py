@@ -44,12 +44,16 @@ def validate_evidence(e, size):
         if not room.get('id') or room['id'] in ids:
             raise ValueError('Room ids must be unique and nonempty')
         ids.add(room['id'])
-        if not room.get('name') or room.get('basis') not in (
+        if 'name' not in room or (room['name'] is not None and (not isinstance(room['name'],str) or not room['name'].strip())):
+            raise ValueError('Room needs a name or explicit null to omit an unknown label')
+        if room['name'] is None and (not isinstance(room.get('label_omission_reason'),str) or not room['label_omission_reason'].strip()):
+            raise ValueError('Unnamed area needs label_omission_reason')
+        if room.get('basis') not in (
             'dataset_annotation', 'user_confirmed', 'visual_verified', 'unresolved'):
             raise ValueError('Room needs a name and a supported evidence basis')
         if not room.get('sources') or not room.get('evidence'):
             raise ValueError('Room needs sources and supporting evidence')
-        point(room['label_xy'])
+        if room['name'] is not None or 'label_xy' in room:point(room['label_xy'])
     metrics, dims = e['metrics'], e.get('dimensions', [])
     if dims or metrics.get('status') == 'available':
         raise ValueError('Metric annotations are disabled for all datasets; dimensions must be empty')
@@ -127,7 +131,8 @@ def prepare(args):
         'rooms': [{'name': room['name'], 'label_xy': room['label_xy'],
                    'label_normalized': [round(room['label_xy'][0]/size[0], 4),
                                         round(room['label_xy'][1]/size[1], 4)]}
-                  for room in e['rooms']],
+                  for room in e['rooms'] if room['name'] is not None],
+        'unlabeled_region_ids':[room['id'] for room in e['rooms'] if room['name'] is None],
         'geometry_notes': e.get('geometry_notes', '')}
     prompt = f'''Use case: style-transfer. Image 1 is the overhead RGB EDIT TARGET;
 image 2 is STYLE ONLY. Convert image 1 to a symbolic architectural floorplan.
@@ -140,6 +145,8 @@ rooms, partitions, windows, furniture or unsupported door swings. Do not copy
 the reference apartment's geometry, names, or dimensions. No textures or shadows.
 Place each name from the evidence exactly once in its specified region, avoiding
 furniture and walls. Keep open functional zones connected.
+Leave unnamed regions blank; do not invent a function or print Room/Unknown/N/A
+placeholders. Keep the region's geometry and every existing opening unchanged.
 Only room/zone names may appear as text. No metric measurements, units, area
 values, scale bars, dimension lines, ticks or arrows, even if source data has scale.
 No footnotes, corner captions, small-print explanations or disclaimers.
@@ -190,7 +197,7 @@ def finalize(args):
               'backend': job.get('backend', 'imagegen'), 'candidate': str(Path(args.candidate).resolve()),
               'candidate_sha256': digest(args.candidate), 'generated_size': list(original_size),
               'output_sha256': digest(png), 'review': review,
-              'semantic_ground_truth': all(r['basis'] == 'dataset_annotation' for r in job['evidence']['rooms'])}
+              'semantic_ground_truth': all(r['basis'] == 'dataset_annotation' and r['name'] is not None for r in job['evidence']['rooms'])}
     write(sidecar, record)
     print(str(png))
 

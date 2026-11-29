@@ -54,7 +54,7 @@ regression observation, not a dataset-wide geometry accuracy metric.
 
 ## Current local regression scope
 
-55 unit/integration tests passed, including the original 13 tests. Four actual
+62 unit/integration tests passed, including the original 13 tests. Four actual
 scene trials cover FP Stru3D, TDHM3D, RealSee real-world and RealSee synthetic.
 Each graph validates and each PNG uses its exact source canvas dimensions. Each
 source/result comparison was inspected. No trial was promoted as a full source
@@ -67,6 +67,18 @@ sample or a ground-truth accuracy benchmark. Local output placement follows the
 user's scene folder convention while provenance retains pending source review.
 
 ## Limits
+
+Subsequent user clarification permits an uncertain area to remain unlabeled.
+Explicit null names now skip text/label layout while retaining polygons, objects
+and paths. Pixel-difference tests verify label-only removal; missing fields or
+missing omission reasons are still rejected. Permitted omission alone does not
+fail room-name review and is never asserted to be semantic ground truth.
+
+Further TD source review also found a previously sealed left-bathroom threshold
+and rechecked the five existing doorway spans against visible jambs. The indoor
+view inventory was corrected to include JPEG files rather than only PNGs. These
+are continued source-review corrections; releasing a software update does not
+declare every source hypothesis completely fidelity-accepted.
 
 The second source audit corrected a synthetic compartment envelope that extended
 past its observed right/bottom walls and removed an unsupported appliance

@@ -46,6 +46,31 @@ class GraphTests(unittest.TestCase):
         self.g['spaces'][0]['boundary']=['v0','v4','v1','v5'];self.invalid(self.g,'self-intersecting')
     def test_label_must_belong_to_room(self):
         self.g['spaces'][0]['label_xy']=[140,100];self.invalid(self.g,'label outside space')
+    def test_intentionally_unnamed_space_retains_geometry_objects_and_paths(self):
+        before=copy.deepcopy(self.g)
+        s=self.g['spaces'][0];s.update(name=None,label_omission_reason='Function is not established');s.pop('label_xy')
+        self.assertTrue(sg.validate(self.g)['valid']);self.assertEqual(sg.reachable(self.g,'left','right'),['left','right'])
+        fixed=sg.layout_labels(self.g);self.assertNotIn('label_xy',fixed['spaces'][0])
+        rec=sg.render(fixed,self.root/'unnamed');sg.render(before,self.root/'named')
+        self.assertEqual(rec['labels'],{'named':1,'intentionally_omitted':['left']})
+        self.assertEqual(fixed['objects'],before['objects']);self.assertEqual(fixed['vertices'],before['vertices'])
+        from PIL import ImageChops
+        with Image.open(self.root/'unnamed/floorplan_symbolic.png') as a,Image.open(self.root/'named/floorplan_symbolic.png') as b:
+            box=ImageChops.difference(a,b).getbbox();self.assertIsNotNone(box)
+            self.assertTrue(20<box[0]<box[2]<100 and 80<box[1]<box[3]<120)
+            self.assertEqual(a.getpixel((20,80)),b.getpixel((20,80)))
+    def test_omission_requires_explicit_null_and_reason(self):
+        self.g['spaces'][0]['name']=None;self.invalid(self.g,'label_omission_reason')
+        self.g['spaces'][0].pop('name');self.invalid(self.g,'name must be explicit')
+    def test_named_space_still_needs_label_anchor(self):
+        self.g['spaces'][0].pop('label_xy');self.invalid(self.g,'label outside space')
+    def test_valid_omission_alone_does_not_block_review(self):
+        self.g['spaces'][0].update(name=None,label_omission_reason='Do not assert an unknown function')
+        rec=sg.render(self.g,self.root/'out')
+        review={k:rec[k] for k in ['input_sha256','graph_sha256','output_sha256']}
+        review.update(reviewer='Fixture reviewer',notes=['Known names correct; unknown area intentionally unlabeled'],checks={k:True for k in ['geometry','openings_connectivity','fixtures_furniture','room_labels','dimensions','style']})
+        p=self.root/'review.json';sg.save(p,review)
+        self.assertTrue(sg.apply_review(self.root/'out',p)['source_review_passed'])
     def test_opening_must_really_touch_both_rooms(self):
         self.g['openings'][0]['wall_id']='w0';self.invalid(self.g,'opening not on right')
     def test_duplicate_fixture_id_rejected(self):

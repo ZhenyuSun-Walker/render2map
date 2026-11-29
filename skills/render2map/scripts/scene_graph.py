@@ -173,8 +173,17 @@ def validate(graph, verify_source=True):
             polygons[sid] = poly
             if not polygon_ok(poly): fail(f'{sid}: invalid/self-intersecting boundary')
             if space.get('kind') not in ('room','zone'): fail(f'{sid}: expected room or zone')
-            if not isinstance(space.get('name'),str) or not space['name'].strip(): fail(f'{sid}: missing room name')
-            if not point(space.get('label_xy'),size) or not contains(space['label_xy'],poly): fail(f'{sid}: label outside space')
+            if 'name' not in space:
+                fail(f'{sid}: name must be explicit; use null with label_omission_reason for an unnamed area')
+            elif space['name'] is None:
+                reason=space.get('label_omission_reason')
+                if not isinstance(reason,str) or not reason.strip():fail(f'{sid}: unnamed area needs label_omission_reason')
+                if 'label_xy' in space and (not point(space['label_xy'],size) or not contains(space['label_xy'],poly)):
+                    fail(f'{sid}: optional label anchor outside space')
+            elif not isinstance(space['name'],str) or not space['name'].strip():
+                fail(f'{sid}: invalid room name; use explicit null to omit it')
+            elif not point(space.get('label_xy'),size) or not contains(space['label_xy'],poly):
+                fail(f'{sid}: label outside space')
         for w in ws.values():
             a,b = wall_points(w,vs)
             if len(w['vertices']) != 2 or math.dist(a,b) < EPS: fail(f"{w['id']}: zero-length wall")
@@ -366,6 +375,7 @@ def overlay(graph, output):
 
 
 def label_issue(graph, s, face):
+    if s['name'] is None:return None
     x,y=s['label_xy'];name=s['name'];box=face.getbbox(name)
     poly=[index(graph['vertices'])[k]['xy'] for k in s['boundary']]
     tw,th=box[2]-box[0],box[3]-box[1]
@@ -398,6 +408,7 @@ def layout_labels(graph, font=None, label_font_px=None):
     if type(size) is not int or not 1<=size<=min(w,h):raise ValueError('Invalid label font size')
     face=ImageFont.truetype(font or 'DejaVuSans.ttf',size);vs=index(result['vertices'])
     for s in result['spaces']:
+        if s['name'] is None:continue
         if label_issue(result,s,face) is None:continue
         preferred=s['label_xy'];poly=[vs[k]['xy'] for k in s['boundary']];step=max(1,size//2)
         candidates=[[x,y] for x in range(math.ceil(min(p[0] for p in poly)),math.floor(max(p[0] for p in poly))+1,step)
@@ -432,6 +443,7 @@ def render(graph, output_dir, font=None, label_font_px=None):
     except OSError:
         raise ValueError('A TrueType font is required; pass --font for your label language')
     for s in graph['spaces']:
+        if s['name'] is None:continue
         x,y=s['label_xy'];name=s['name']
         issue=label_issue(graph,s,face)
         if issue: raise ValueError(issue)
@@ -442,6 +454,8 @@ def render(graph, output_dir, font=None, label_font_px=None):
             'graph_sha256':digest(targets[1]),'output_sha256':digest(targets[0]),
             'graph_validation':report,'geometry_transform':'identity','semantic_ground_truth':False,
             'render_style':{'label_font_px':text_size,'font':font or 'DejaVuSans.ttf','detail_stroke_px':max(1,round(min(w,h)/896))},
+            'labels':{'named':sum(s['name'] is not None for s in graph['spaces']),
+                      'intentionally_omitted':[s['id'] for s in graph['spaces'] if s['name'] is None]},
             'user_review':{'status':'pending'},'review':{'checks':{},'notes':['Deterministic rendering preserves graph coordinates; source correspondence not certified.']}}
     save(targets[2],record)
     return record
@@ -464,7 +478,7 @@ def apply_review(output_dir, review_path):
 
 def edit(graph, patch):
     result=deepcopy(graph)
-    allowed={'vertices':{'xy'},'walls':{'thickness','internal_to','internal_evidence','basis','sources','evidence'},'spaces':{'name','label_xy','label_inside_objects','label_placement_reason','basis','evidence','sources'},'objects':{'outline','space_id','kind','detail_lines','glyph','parent_id','basis','evidence','sources'},'openings':{'span','connects','basis','evidence','sources'}}
+    allowed={'vertices':{'xy'},'walls':{'thickness','internal_to','internal_evidence','basis','sources','evidence'},'spaces':{'name','label_xy','label_omission_reason','label_inside_objects','label_placement_reason','basis','evidence','sources'},'objects':{'outline','space_id','kind','detail_lines','glyph','parent_id','basis','evidence','sources'},'openings':{'span','connects','basis','evidence','sources'}}
     for change in patch:
         group,ident,field=change['group'],change['id'],change['field']
         if group not in allowed or field not in allowed[group]: raise ValueError('Unsupported edit')

@@ -92,6 +92,19 @@ class Render2MapTests(unittest.TestCase):
         r.write(self.ep, e)
         self.prepare()
         self.assertEqual(r.read(self.root/'work/job.json')['evidence']['dimensions'], [])
+    def test_unnamed_region_is_not_given_a_placeholder_in_generation_guidance(self):
+        e=copy.deepcopy(self.evidence);e['rooms'][0].update(name=None,label_omission_reason='Unknown function');e['rooms'][0].pop('label_xy')
+        r.write(self.ep,e);self.prepare()
+        prompt=(self.root/'work/prompt.txt').read_text()
+        self.assertIn('"rooms": []',prompt);self.assertIn('"unlabeled_region_ids"',prompt)
+        self.assertNotIn('"name":',prompt)
+    def test_legacy_unnamed_region_needs_omission_reason(self):
+        e=copy.deepcopy(self.evidence);e['rooms'][0]['name']=None
+        with self.assertRaisesRegex(ValueError,'label_omission_reason'):r.validate_evidence(e,(100,100))
+    def test_unnamed_annotation_is_not_semantic_ground_truth(self):
+        e=copy.deepcopy(self.evidence);e['rooms'][0].update(name=None,label_omission_reason='Name absent',basis='dataset_annotation')
+        r.write(self.ep,e);args=self.finalize_args();r.finalize(args)
+        self.assertFalse(r.read(self.root/'out/floorplan_symbolic.json')['semantic_ground_truth'])
 
     def test_prompt_does_not_embed_provenance_or_review_commentary(self):
         evidence = copy.deepcopy(self.evidence)
