@@ -42,6 +42,16 @@ class SymbolTests(unittest.TestCase):
     def test_bad_glyph_type_fails_validation_without_crashing(self):
         self.g['objects'][0]['glyph']=[]
         self.assertFalse(sg.validate(self.g)['valid'])
+    def test_supported_glyphs_stay_inside_a_skewed_observed_frame(self):
+        for kind in ['bed','sink','toilet','bathtub','shower','sofa','chair','cooktop']:
+            with self.subTest(kind=kind):
+                g=deepcopy(self.g);o=g['objects'][0];o['kind']=kind
+                o['glyph'].update(name=kind,frame=[[31,31],[44,32],[43,44],[32,43]],
+                                  head_edge=1,orientation_evidence='Observed right edge',basin_count=1)
+                self.assertTrue(sg.validate(g)['valid'])
+                sg.render(g,self.root/kind)
+                self.assertEqual(len(g['objects']),1)
+                self.assertTrue(all(sg.segment_inside(a,b,o['outline']) for line in lines_for(o) for a,b in zip(line,line[1:])))
     def test_part_must_belong_to_container_in_same_space(self):
         child=self.g['objects'][0];parent=deepcopy(child);parent.pop('glyph');parent.update(id='counter',kind='counter',outline=[[25,25],[50,25],[50,50],[25,50]])
         child['parent_id']='counter';self.g['objects'].append(parent)

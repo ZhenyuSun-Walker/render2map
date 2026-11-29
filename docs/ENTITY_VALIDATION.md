@@ -54,7 +54,7 @@ regression observation, not a dataset-wide geometry accuracy metric.
 
 ## Current local regression scope
 
-53 unit/integration tests passed, including the original 13 tests. Four actual
+54 unit/integration tests passed, including the original 13 tests. Four actual
 scene trials cover FP Stru3D, TDHM3D, RealSee real-world and RealSee synthetic.
 Each graph validates and each PNG uses its exact source canvas dimensions. Each
 source/result comparison was inspected. No trial was promoted as a full source
@@ -77,6 +77,14 @@ identified dining-furniture/terrace-planter edges misinterpreted as structural
 walls. Those duplicate wall interpretations were removed without inventing
 replacement geometry. These are specific reviewed corrections, not an automated
 classifier accuracy claim.
+
+A final independent audit accepted the observed bed-head and double-basin
+directions and tested localized edits, invalid category/frame/part states and
+stale-review rejection. It challenged a bathtub glyph whose white source patch
+had no visible bowl cue. A bounded panorama check did not establish a bathtub;
+the category and glyph were withdrawn, with its footprint retained as unresolved
+furnishing. This is recorded as a failed initial classification and a corrected
+candidate, not silently counted as a correct bathtub prediction.
 
 Optional bed, basin and fixture glyphs were then added inside inspected frames.
 Bed head directions and basin counts were recorded from the overhead. Sink/hob
