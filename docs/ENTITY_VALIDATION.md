@@ -54,7 +54,7 @@ regression observation, not a dataset-wide geometry accuracy metric.
 
 ## Current local regression scope
 
-54 unit/integration tests passed, including the original 13 tests. Four actual
+55 unit/integration tests passed, including the original 13 tests. Four actual
 scene trials cover FP Stru3D, TDHM3D, RealSee real-world and RealSee synthetic.
 Each graph validates and each PNG uses its exact source canvas dimensions. Each
 source/result comparison was inspected. No trial was promoted as a full source
@@ -93,6 +93,11 @@ categories, unknown head orientation, stroke containment, part cycles and
 parent-first/wall-last drawing order. Label layout is rechecked against the new
 internal strokes. Counts, footprints, source dimensions and changes are retained
 in companion records.
+
+Large-canvas visual QA also found that one-pixel object strokes became faint in
+4096-pixel PNG previews. Detail stroke widths now scale with canvas size while
+their coordinates remain unchanged. An actual 4096-square PNG regression checks
+both visible stroke pixels and unchanged object coordinates.
 
 No new output is automatically accepted by its filename, graph validation,
 successful rendering or user approval of another version. Uncertain openings,

@@ -101,6 +101,9 @@ as text. No captions, dimensions or unsupported door swings are introduced.
 Pass `--font` for a TrueType font appropriate to the label language.
 Use `--label-font-px` to choose a readable source-pixel font size for compact
 plans without enlarging the plan. Typography is recorded in provenance.
+Object, glyph and window detail strokes scale with the canvas (1px at 896,
+5px at 4096); centerline/footprint coordinates remain unchanged. This avoids
+nearly invisible detail when a large PNG is displayed at normal viewing size.
 `layout-labels` searches free positions inside each owning space using the same
 collision rules as rendering. It only changes label_xy, never walls, openings,
 objects, categories or the canvas. Review its diff and output; failure means

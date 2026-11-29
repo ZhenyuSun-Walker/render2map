@@ -64,6 +64,18 @@ class SymbolTests(unittest.TestCase):
         child=self.g['objects'][0];parent=deepcopy(child);parent['id']='counter';parent.pop('glyph')
         child['parent_id']='counter';parent['parent_id']=child['id'];self.g['objects'].append(parent)
         self.assertFalse(sg.validate(self.g)['valid'])
+    def test_large_canvas_detail_strokes_remain_visible_without_moving_outline(self):
+        g=deepcopy(self.g);g['objects'][0].pop('glyph')
+        for v in g['vertices']:v['xy']=[v['xy'][0]*20.48,v['xy'][1]*25.6]
+        for s in g['spaces']:s['label_xy']=[s['label_xy'][0]*20.48,s['label_xy'][1]*25.6]
+        for o in g['objects']:o['outline']=[[p[0]*20.48,p[1]*25.6] for p in o['outline']]
+        source=self.root/'large.png';Image.new('RGB',(4096,4096),'white').save(source)
+        g['source']={'path':str(source),'size':[4096,4096],'sha256':sg.digest(source)}
+        before=deepcopy(g['objects'][0]['outline']);r=sg.render(g,self.root/'large')
+        self.assertEqual(r['render_style']['detail_stroke_px'],5)
+        self.assertEqual(g['objects'][0]['outline'],before)
+        with Image.open(self.root/'large/floorplan_symbolic.png') as im:
+            self.assertEqual(im.size,(4096,4096));self.assertEqual(im.getpixel((616,1024)),(119,119,119))
 
 
 if __name__=='__main__':unittest.main()

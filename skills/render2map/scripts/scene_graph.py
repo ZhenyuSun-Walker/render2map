@@ -320,6 +320,7 @@ def compare(reference, proposal):
 
 def _paint(graph):
     vs=index(graph['vertices']);ws=index(graph['walls'])
+    detail_width=max(1,round(min(graph['source']['size'])/896))
     for s in graph['spaces']:
         yield 'polygon',[vs[k]['xy'] for k in s['boundary']], '#efebe5',None,0
     objects=index(graph['objects'])
@@ -330,10 +331,10 @@ def _paint(graph):
         return n
     # Containers first, parts next; architectural walls stay visible above both.
     for o in sorted(graph['objects'],key=depth):
-        yield 'polygon',o['outline'],'#faf9f6','#777777',1
-        for line in o.get('detail_lines',[]):yield 'line',line,None,'#888888',1
+        yield 'polygon',o['outline'],'#faf9f6','#777777',detail_width
+        for line in o.get('detail_lines',[]):yield 'line',line,None,'#888888',detail_width
         from symbols import lines_for
-        for line in lines_for(o):yield 'line',line,None,'#777777',1
+        for line in lines_for(o):yield 'line',line,None,'#777777',detail_width
     # Subtract each opening along its supporting wall; preserve every remaining segment.
     for w in graph['walls']:
         intervals=sorted(o['span'] for o in graph['openings'] if o['wall_id']==w['id'])
@@ -343,7 +344,7 @@ def _paint(graph):
                 yield 'line',[[a[i]+t*(b[i]-a[i]) for i in (0,1)] for t in (cursor,lo)],None,'#111111',w['thickness']
             cursor=hi
     for o in graph['openings']:
-        if o['kind']=='window': yield 'line',span_points(o,ws[o['wall_id']],vs),None,'#888888',1
+        if o['kind']=='window': yield 'line',span_points(o,ws[o['wall_id']],vs),None,'#888888',detail_width
 
 
 def overlay(graph, output):
@@ -440,7 +441,7 @@ def render(graph, output_dir, font=None, label_font_px=None):
             'input':graph['source']['path'],'input_sha256':graph['source']['sha256'],'size':[w,h],
             'graph_sha256':digest(targets[1]),'output_sha256':digest(targets[0]),
             'graph_validation':report,'geometry_transform':'identity','semantic_ground_truth':False,
-            'render_style':{'label_font_px':text_size,'font':font or 'DejaVuSans.ttf'},
+            'render_style':{'label_font_px':text_size,'font':font or 'DejaVuSans.ttf','detail_stroke_px':max(1,round(min(w,h)/896))},
             'user_review':{'status':'pending'},'review':{'checks':{},'notes':['Deterministic rendering preserves graph coordinates; source correspondence not certified.']}}
     save(targets[2],record)
     return record
