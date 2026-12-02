@@ -21,12 +21,6 @@ inside the canvas. One evidence file per scene, schema version 1:
 Room `basis`: `dataset_annotation`, `user_confirmed`, `visual_verified`, or
 `unresolved`. `visual_verified` means reviewed visual identification, never
 dataset ground truth. Record all unresolved regions, including unlabeled ones.
-When a region's function cannot be confirmed, explicitly set `name: null` and
-provide `label_omission_reason`; its label coordinate may be absent. Preserve
-the region in the inventory, but draw no Room/Unknown placeholder. In that case
-the evidence basis can describe the observed region without asserting a room
-function. Omission alone does not fail room-label review or establish ground
-truth. Structural uncertainty remains a separate review concern.
 Use `metrics.status: disabled` and a reason, with `dimensions: []` for every
 dataset. Metric annotation is outside this skill's output contract, regardless
 of calibration availability. The helper rejects nonempty dimensions and legacy

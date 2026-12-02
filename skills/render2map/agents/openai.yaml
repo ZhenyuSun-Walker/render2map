@@ -1,4 +1,4 @@
 interface:
   display_name: "Render to Symbolic Floorplan"
-  short_description: "Create entity-grounded symbolic PNG floorplans"
-  default_prompt: "Use $render2map to inspect indoor overhead RGB, model entities and their relationships, validate and revise the structure, and render a source-aligned symbolic PNG with evidence-backed room names and no metric annotations."
+  short_description: "Convert indoor RGB renders to labeled symbolic plans"
+  default_prompt: "Use $render2map to convert indoor overhead RGB images into labeled symbolic floorplans with evidence-backed room names and no metric annotations."
