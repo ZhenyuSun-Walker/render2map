@@ -128,3 +128,12 @@ labels, successful generation, or a saved image as a full fidelity pass. Inspect
 ceiling lights and scan streaks carefully: neither establishes a table, bathtub,
 wall or opening. A neutral Room N placeholder is unresolved, not an accurate
 functional room name. Report semantic, geometry and style checks separately.
+
+## Approximate dataset delivery
+
+For dataset style conversion, minor footprint shifts, local perspective remnants,
+and simplified furniture do not by themselves block delivery. Keep actual review
+checks and uncertainties unchanged; use `finalize --allow-approximate` to save the
+canonical PNG as approximate when needed. Uncertain functions stay unlabeled.
+Room-name and no-measurement checks still apply. Record full fidelity and user
+approval separately; never turn a failed fidelity check true just to deliver.

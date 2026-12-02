@@ -153,7 +153,10 @@ def finalize(args):
     if not review.get('reviewer') or not review.get('notes'):
         raise ValueError('Review needs reviewer identity and actual comparison notes')
     unresolved = job['evidence'].get('unresolved', []) or any(r['basis'] == 'unresolved' for r in job['evidence']['rooms'])
-    if not args.draft and (failed or unresolved):
+    approximate = getattr(args, 'allow_approximate', False) and not args.draft
+    if approximate and any(review.get('checks', {}).get(k) is not True for k in ('room_labels', 'dimensions')):
+        raise ValueError('Approximate delivery still requires room-name and no-measurement checks')
+    if not args.draft and not approximate and (failed or unresolved):
         raise ValueError(f'Cannot promote unverified candidate: {failed}; unresolved={unresolved}')
     stem = 'floorplan_symbolic.candidate' if args.draft else 'floorplan_symbolic'
     out = Path(job['output_dir'])
@@ -172,7 +175,7 @@ def finalize(args):
     with Image.open(png) as saved:
         if saved.size != size:
             raise ValueError('Saved dimensions differ from source')
-    record = {**job, 'status': 'candidate_needs_review' if args.draft else 'reviewed',
+    record = {**job, 'status': 'candidate_needs_review' if args.draft else ('delivered_approximate' if approximate else 'reviewed'),
               'backend': job.get('backend', 'imagegen'), 'candidate': str(Path(args.candidate).resolve()),
               'candidate_sha256': digest(args.candidate), 'generated_size': list(original_size),
               'output_sha256': digest(png), 'review': review,
@@ -201,6 +204,7 @@ def main():
     for name in ('job', 'candidate', 'review'):
         p.add_argument('--'+name, required=True)
     p.add_argument('--draft', action='store_true')
+    p.add_argument('--allow-approximate', action='store_true', help='Deliver approximate style conversion while preserving actual review findings')
     p.set_defaults(run=finalize)
     args = parser.parse_args()
     try:
