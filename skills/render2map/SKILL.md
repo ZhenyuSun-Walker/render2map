@@ -52,10 +52,13 @@ add a standard bathtub/vanity set. Authorized indoor cross-checks can confirm
 categories/counts; the overhead RGB remains the authority for their placement.
 Label open zones independently when supported, without adding partitions.
 Use readable room names (e.g. Bedroom, Kitchen, Dining, Shower, Living room,
-Balcony); use the user's language when specified. Keep ambiguous regions in the
-review record, state the uncertainty, and never call inferred labels
-ground truth. If exact names are required but evidence is insufficient, generate
-only a clearly marked candidate and report the unresolved names.
+Balcony); use the user's language when specified. Unconfirmed functions stay
+unlabeled while their geometry and contents are retained. The evidence `rooms`
+list contains only supported names; if none are supported, use `rooms: []` and
+`label_omission_reason`, and generate the complete floorplan without labels.
+Never add Room, Unknown or Unlabeled placeholders to satisfy validation.
+Name omission alone does not require a draft. Keep uncertainty in the review
+record and never call visually inferred names ground truth.
 
 Metric annotations are disabled for all datasets. Use `metrics.status: disabled`,
 a reason, and `dimensions: []` in the companion evidence. The helper rejects

@@ -30,8 +30,10 @@ def digest(path):
 
 
 def validate_evidence(e, size):
-    if e.get('schema_version') != 1 or not e.get('rooms'):
-        raise ValueError('Expected schema_version 1 and a nonempty room inventory')
+    if e.get('schema_version') != 1 or not isinstance(e.get('rooms'), list):
+        raise ValueError('Expected schema_version 1 and a rooms list')
+    if not e['rooms'] and not str(e.get('label_omission_reason', '')).strip():
+        raise ValueError('An empty room-name list needs label_omission_reason')
 
     def point(p):
         if len(p) != 2 or not all(isinstance(v, (float, int)) and math.isfinite(v) for v in p):
@@ -124,14 +126,17 @@ bounds, irregular footprint, room topology, wall junctions, openings and furnitu
 positions/categories. Flatten vertical faces to overhead footprints. Do not add
 rooms, partitions, windows, furniture or unsupported door swings. Do not copy
 the reference apartment's geometry, names, or dimensions. No textures or shadows.
-Place each name from the evidence exactly once in its specified region, avoiding
-furniture and walls. Keep open functional zones connected.
+Place each supplied name once in its specified region, avoiding furniture and walls.
+Unlisted regions remain unlabeled. If the names list is empty, draw no text or
+placeholder names; still convert all visible geometry, openings and furniture.
+Keep open functional zones connected.
 Only room/zone names may appear as text. No metric measurements, units, area
 values, scale bars, dimension lines, ticks or arrows, even if source data has scale.
 No footnotes, corner captions, small-print explanations or disclaimers.
 Keep all uncertainty and provenance in companion JSON, not on the image.
 No extra title, compass, legend or annotations.
-Draw only this reviewed visual inventory. Source-pixel and normalized coordinates
+The following inventory supplies names only; it does not limit the visible geometry
+or furniture to convert. Source-pixel and normalized coordinates
 refer to image 1, not to the style reference. Never print coordinate numbers,
 geometry notes, file names or evidence commentary as image text:
 {json.dumps(guidance, ensure_ascii=False, indent=2)}
@@ -179,7 +184,7 @@ def finalize(args):
               'backend': job.get('backend', 'imagegen'), 'candidate': str(Path(args.candidate).resolve()),
               'candidate_sha256': digest(args.candidate), 'generated_size': list(original_size),
               'output_sha256': digest(png), 'review': review,
-              'semantic_ground_truth': all(r['basis'] == 'dataset_annotation' for r in job['evidence']['rooms'])}
+              'semantic_ground_truth': bool(job['evidence']['rooms']) and all(r['basis'] == 'dataset_annotation' for r in job['evidence']['rooms'])}
     write(sidecar, record)
     print(str(png))
 

@@ -18,6 +18,12 @@ inside the canvas. One evidence file per scene, schema version 1:
 }
 ```
 
+`rooms` lists supported labels, not every visible region. Omit uncertain names.
+If no names are supported, use `rooms: []` with a nonempty
+`label_omission_reason`; still generate all visible geometry without label text.
+The room-label review passes when supported labels are correct and unsupported
+names are absent, including a fully unlabeled scene. No placeholder is needed.
+
 Room `basis`: `dataset_annotation`, `user_confirmed`, `visual_verified`, or
 `unresolved`. `visual_verified` means reviewed visual identification, never
 dataset ground truth. Record all unresolved regions, including unlabeled ones.

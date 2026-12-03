@@ -43,6 +43,30 @@ class Render2MapTests(unittest.TestCase):
         return argparse.Namespace(job=str(self.root/'work/job.json'),
             candidate=str(candidate), review=str(review), draft=draft)
 
+    def test_unlabeled_scene_prepares_and_finalizes(self):
+        self.evidence['rooms'] = []
+        self.evidence['label_omission_reason'] = 'No room function is visually supported.'
+        r.write(self.ep, self.evidence)
+        args = self.finalize_args()
+        prompt = (self.root/'work/prompt.txt').read_text()
+        self.assertIn('draw no text or', prompt)
+        self.assertIn('still convert all visible geometry', prompt)
+        r.finalize(args)
+        record = r.read(self.root/'out/floorplan_symbolic.json')
+        self.assertEqual(record['evidence']['rooms'], [])
+        self.assertFalse(record['semantic_ground_truth'])
+        self.assertEqual(record['status'], 'reviewed')
+
+    def test_empty_labels_need_an_explicit_reason(self):
+        self.evidence['rooms'] = []
+        with self.assertRaisesRegex(ValueError, 'label_omission_reason'):
+            r.validate_evidence(self.evidence, (100, 100))
+
+    def test_missing_room_list_is_not_an_unlabeled_scene(self):
+        del self.evidence['rooms']
+        with self.assertRaisesRegex(ValueError, 'rooms list'):
+            r.validate_evidence(self.evidence, (100, 100))
+
     def test_dimensions_rejected_for_every_method(self):
         for method in ('fpstru3d_plane', 'orthographic', 'source_geometry'):
             with self.subTest(method=method):
