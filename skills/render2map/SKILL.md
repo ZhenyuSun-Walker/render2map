@@ -1,142 +1,74 @@
 ---
 name: render2map
-description: Convert overhead RGB renders or indoor scans into reference-styled symbolic floorplans with evidence-backed room names. Use for single scenes or paired indoor datasets, including FP Stru3D, while preserving scene geometry and saving per-scene outputs.
+description: Convert overhead RGB renders or indoor scans into reference-styled symbolic floorplans with evidence-backed room names. Use for single scenes or paired indoor datasets while preserving visible geometry and saving per-scene PNGs.
 ---
 
 # Render to symbolic floorplan
 
-Use the RGB image as the spatial source and `assets/style-reference.png` only
-as a graphic reference: white background, strong black walls, fine gray fixture
-and furniture symbols, restrained warm-gray fills, clear room names. Never copy
-the reference apartment's layout, labels, furniture, or measurements.
+Use the designated overhead RGB as the geometry source and
+`assets/style-reference.png` for appearance only: white background, black walls,
+fine gray furniture/fixture outlines, restrained warm-gray fills and room names.
+Never copy the reference apartment's layout or names. Deliver PNG, not SVG.
 
-The image may contain only room/zone names. For every dataset, omit metric
-measurements, area values, units, scale bars, dimension lines, ticks and arrows.
-Do not add footnotes, corner captions, explanatory small print, disclaimers,
-titles, provenance, or confidence notes (including "Approx. outer dimensions").
-Keep evidence, uncertainty, and review notes in the companion
-JSON only. Do not add measurement annotations even when calibration is available.
+## Inputs and labels
 
-## Evidence before generation
+FP Stru3D uses `rgb_td/rgb_td_mirror.png`; TDHM3D and RealSee3D normally use
+`rgb_td/rgb_td.png`. FP `camera_plan` is unreliable and prohibited. Do not seek
+calibration or infer physical dimensions. Consult the relevant dataset reference
+only for an unfamiliar export: [FP Stru3D](references/fpstru3d.md) or
+[other datasets](references/other-datasets.md).
 
-Inspect the entire RGB image and its dimensions. Inventory every enclosed room
-and open functional zone, walls, openings, fixtures, and furniture. Preserve
-orientation, handedness, framing, footprint, diagonal walls, room adjacency,
-open-plan connections, and object categories/positions. Flatten vertical faces
-without turning visible side faces into additional rooms. Do not fabricate a
-door swing when its hinge and direction are unknown.
+Inspect the full overhead. Preserve orientation, framing, footprint, partitions,
+openings, open-plan connections and observed furniture/fixtures. Flatten visible
+vertical faces rather than treating them as extra rooms. Do not invent standard
+bathroom equipment, furniture, openings or door swings. Indoor views may verify
+semantics when authorized; they must not supply geometry to generation.
 
-For FP Stru3D, read [references/fpstru3d.md](references/fpstru3d.md).
-For TDHM3D and RealSee3D real-world/synthetic exports, read
-[references/other-datasets.md](references/other-datasets.md).
-Use [references/evidence.md](references/evidence.md) for the normalized evidence
-contract across datasets. Never assume FP Stru3D's projection or units elsewhere.
+Name only supported room functions. Leave uncertain areas unlabeled while
+retaining their geometry and contents; never substitute Room, Unknown or Unlabeled.
+The evidence `rooms` list contains supported labels only. If none are supported,
+use `rooms: []` with `label_omission_reason`; still generate the full floorplan.
+Room-label review means supported names are correct and unsupported names absent.
+Visual identification is not dataset ground truth.
 
-Use the user-designated overhead RGB as the sole visual geometry input to image
-generation. For FP Stru3D this is `rgb_td/rgb_td_mirror.png`. The style reference
-supplies appearance only. FP Stru3D `camera_plan` is excluded as unreliable;
-do not read or use it. Scale metadata is unnecessary for this workflow. When the user
-allows semantic cross-checking, inspect available indoor RGB views solely to
-verify room names; record those sources and do not pass them as generation
-references or transfer their perspective/geometry into the output. Respect any
-user restriction to overhead-only identification. Do not substitute old plans.
+## Prepare, generate, inspect, save
 
-Room names require evidence. Use explicit user labels when supplied; otherwise
-identify rooms visually from the designated overhead image, cross-checking
-ambiguous names with indoor views when allowed. Record the provenance
-for each label. Furniture alone is not
-proof of a room type; a bed-shaped sofa must not turn a living room into a bedroom.
-For noisy scans, inventory distinct fixtures before drawing symbols. Scan ghosts
-must not become duplicate toilets or chairs, and a wet room is not permission to
-add a standard bathtub/vanity set. Authorized indoor cross-checks can confirm
-categories/counts; the overhead RGB remains the authority for their placement.
-Label open zones independently when supported, without adding partitions.
-Use readable room names (e.g. Bedroom, Kitchen, Dining, Shower, Living room,
-Balcony); use the user's language when specified. Unconfirmed functions stay
-unlabeled while their geometry and contents are retained. The evidence `rooms`
-list contains only supported names; if none are supported, use `rooms: []` and
-`label_omission_reason`, and generate the complete floorplan without labels.
-Never add Room, Unknown or Unlabeled placeholders to satisfy validation.
-Name omission alone does not require a draft. Keep uncertainty in the review
-record and never call visually inferred names ground truth.
+Use Python/Pillow and `scripts/render2map.py`; the helper never generates images
+or calls a network API. The evidence schema and review fields are in
+[references/evidence.md](references/evidence.md). Read instructions once; reuse
+provided schemas and commands instead of repeatedly reading files, help or source.
+Batch jobs may supply those instructions and fixed command wrappers directly.
 
-Metric annotations are disabled for all datasets. Use `metrics.status: disabled`,
-a reason, and `dimensions: []` in the companion evidence. The helper rejects
-nonempty dimensions and never reads calibration during audit. Room numbers
-(e.g. Bedroom 1) are names, not measurements. Do not infer scale from furniture.
+1. Write compact evidence: supported names and label positions, disabled metrics,
+   geometry notes and actual uncertainties. Do not extract an exhaustive entity graph.
+2. Run `prepare --input INPUT --evidence EVIDENCE --work-dir WORK`; use
+   `--output-dir OUTPUT` when necessary. Read its prepared generation prompt.
+3. Use built-in image generation/edit with the inspected overhead as edit target
+   and the style image as style reference. Inputs already visible in context do
+   not need a duplicate image read. Request the source dimensions. Never substitute
+   thresholding, recoloring, a generic apartment, or an unrequested paid API.
+4. Compare the result with the overhead for layout, openings, furniture, supported
+   names and style. Inspect targeted crops or authorized indoor views only when
+   they resolve a specific ambiguity. Record honest review checks and brief notes.
+5. Run `finalize --job JOB --candidate IMAGE --review REVIEW --allow-approximate`
+   for dataset style conversion. Minor footprint shifts, local perspective remnants
+   and furniture simplification do not block delivery. Keep failed fidelity checks
+   and uncertainty in the record; name omission alone is not a failure. Room-label
+   and no-measurement checks must pass. Use `--draft` if delivery checks fail.
 
-## Reusable helpers
+Text on the PNG is restricted to supported room/zone names. No measurements,
+units, areas, scale bars, dimension lines, ticks/arrows, titles, legends, captions,
+footnotes, corner small print, confidence notes or disclaimers. Always use
+`metrics.status: disabled`, a reason, and `dimensions: []` in evidence.
 
-Python 3.9+ and Pillow are required for the helper. Paths are explicit; the helper
-does not make network calls or generate images itself.
+Repair a specific blocking defect at most twice. Do not repeatedly repair minor
+accepted style differences. Preserve source data and existing canonical outputs.
+Finalization checks source identity and canvas/aspect ratio; only uniform resize
+is allowed, never crop, pad, stretch, rotate or mirror to force a fit. Save
+`<scene>/floorplan_symbolic/floorplan_symbolic.png` with companion provenance.
+PNG delivery, full source fidelity and user approval are separate decisions.
 
-```bash
-python scripts/render2map.py audit --root /path/to/FP_Stru3d --out /path/to/audit.json
-python scripts/render2map.py prepare --input /path/to/scene/rgb_td/rgb_td_mirror.png \
-  --evidence /path/to/evidence.json --work-dir /path/to/work/scene
-```
-
-`audit --dataset fpstru3d|tdhm3d|realsee|generic` discovers matching scenes without reading calibration or guessing
-room names. `prepare` validates the evidence and writes a generation prompt and
-job manifest. For other datasets pass `audit --dataset generic --pattern '*/overhead.png'` and adapt
-semantic evidence separately. Never use a scene whitelist embedded in this skill.
-
-## Generate and inspect
-
-Use the available built-in image-generation/edit tool with the inspected RGB as
-the edit target and the style image as a secondary reference. Read the prepared
-prompt. Request the exact source width and height. Supplement with the evidence,
-especially label placement and geometry anchors. Include source occupied bounds
-and a few wall-junction coordinates when framing drifts. Treat them as pixel
-constraints, never physical measurements. Explicitly state fixture counts and
-known absences in geometry_notes when standard-room templates would add objects. Use one scene per call. Do not
-substitute a thresholded RGB, recolored old plan, or generic vector apartment.
-If another backend is explicitly requested, preserve the same evidence and QA
-contract. Do not silently switch to a paid API or claim the helper is a generator.
-
-Inspect the result alongside the source, checking footprint, wall junctions,
-openings/connectivity, fixtures/furniture, every required room name, spelling,
-label placement, absence of measurement annotations, and style, including the absence
-of any footnote or corner small print. Record actual checks in
-`review.json`; booleans are reviewer assertions, not machine-proven geometry.
-Retry at most twice for a specific visible defect. Keep failed candidates and
-their reasons; do not promote them or repeat a failed batch indefinitely.
-For a local correction, the existing candidate can be the edit target with the
-original overhead RGB retained as geometry reference. Check the full output again
-because a small correction can also change unrelated rooms or furniture.
-
-```bash
-python scripts/render2map.py finalize --job /path/to/work/scene/job.json \
-  --candidate /path/to/generated.png --review /path/to/review.json
-```
-
-Finalization enforces source hash, all required review checks, source dimensions,
-and a matching aspect ratio. Uniform resizing of the whole generated canvas is
-allowed; cropping, padding, stretching, rotating, and mirroring are not. It saves
-`<scene>/floorplan_symbolic/floorplan_symbolic.png` and provenance JSON by default.
-Use `prepare --output-dir` for another dataset layout. Existing outputs are never
-silently overwritten. An incomplete candidate can be saved with `--draft` as
-`floorplan_symbolic.candidate.png`, with its failed checks and limitations.
-
-For batches, inspect a representative pilot, then continue through the authorized
-scope with per-scene QA and resumable outputs. Count accepted, candidate, failed,
-and pending scenes separately. A prepared prompt is not a generated result.
-Check destination writability before generation; if unavailable, stage outputs
-and report their real location. Preserve all original data.
-
-When user review is requested, deliver a source/result comparison and per-scene
-checks with unresolved items. Keep Codex review separate from user review and
-leave user review pending until an actual response arrives. Never count readable
-labels, successful generation, or a saved image as a full fidelity pass. Inspect
-ceiling lights and scan streaks carefully: neither establishes a table, bathtub,
-wall or opening. A neutral Room N placeholder is unresolved, not an accurate
-functional room name. Report semantic, geometry and style checks separately.
-
-## Approximate dataset delivery
-
-For dataset style conversion, minor footprint shifts, local perspective remnants,
-and simplified furniture do not by themselves block delivery. Keep actual review
-checks and uncertainties unchanged; use `finalize --allow-approximate` to save the
-canonical PNG as approximate when needed. Uncertain functions stay unlabeled.
-Room-name and no-measurement checks still apply. Record full fidelity and user
-approval separately; never turn a failed fidelity check true just to deliver.
+For batches, use resumable outputs and count delivered, failed and pending scenes
+separately. User-directed intermediate-file cleanup occurs after delivery checks;
+keep necessary provenance in the specified batch evidence location. If user review
+is requested, present source/result pairs and leave approval pending until received.
