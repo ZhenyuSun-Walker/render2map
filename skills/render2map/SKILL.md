@@ -24,7 +24,8 @@ vertical faces rather than treating them as extra rooms. Do not invent standard
 bathroom equipment, furniture, openings or door swings. Indoor views may verify
 semantics when authorized; they must not supply geometry to generation.
 
-Name only supported room functions. Leave uncertain areas unlabeled while
+Name only supported room functions. Use "Living room" in full, not "Living",
+when the living-room label is supported. Leave uncertain areas unlabeled while
 retaining their geometry and contents; never substitute Room, Unknown or Unlabeled.
 The evidence `rooms` list contains supported labels only. If none are supported,
 use `rooms: []` with `label_omission_reason`; still generate the full floorplan.
